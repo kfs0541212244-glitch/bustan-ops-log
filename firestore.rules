@@ -1,0 +1,41 @@
+rules_version = '2';
+// قواعد حماية سجل متابعة الأعمال التشغيلية — استبدل ADMIN_EMAIL ببريد مسؤول السجل نفسه المكتوب في config.js
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.email.lower() == 'ADMIN_EMAIL'.lower(); }
+    function approved() {
+      return isAdmin() || (signedIn()
+        && exists(/databases/$(database)/documents/approvals/$(request.auth.uid))
+        && get(/databases/$(database)/documents/approvals/$(request.auth.uid)).data.ok == true);
+    }
+
+    // طلبات التسجيل: كل شخص يكتب طلبه فقط
+    match /members/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || approved());
+      allow create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if isAdmin();
+    }
+    // الموافقات: المسؤول وحده
+    match /approvals/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+    // المدعوون: المسؤول وحده
+    match /invites/{id} {
+      allow read, write: if isAdmin();
+    }
+    // الإدخالات: المعتمدون يقرؤون ويضيفون باسمهم، ويغيّرون الحالة فقط؛ التعديل الكامل والحذف للمسؤول
+    match /entries/{id} {
+      allow read: if approved();
+      allow create: if isAdmin() || (approved() && request.resource.data.byId == request.auth.uid);
+      allow update: if isAdmin() || (approved()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'closedAt', 'note', 'doneAt', 'doneBy']));
+      allow delete: if isAdmin();
+    }
+    // الملخصات الأسبوعية
+    match /reports/{id} {
+      allow read, write: if approved();
+    }
+  }
+}
