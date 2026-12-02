@@ -59,6 +59,7 @@ label.w{grid-column:1/-1}
 .draft{border:1px solid var(--line);border-inline-start:5px solid var(--c,var(--acc));border-radius:10px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:10px}
 .qb{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--surface);padding:6px 14px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .qb::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}.qb:hover{background:var(--sunk)}
+.ph{width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--line)}.phs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .kpi b{display:block;font-family:"Readex Pro";font-size:clamp(22px,4vw,30px);font-variant-numeric:tabular-nums;color:var(--deep)}
@@ -88,6 +89,7 @@ label.w{grid-column:1/-1}
 #rep th{background:#e1f0d9}#rep td.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 #rep [contenteditable]{outline:1px dashed transparent;border-radius:4px}#rep [contenteditable]:hover{outline-color:#8cc63f}
 #rep .sum{background:#f2f5ef;border-inline-start:4px solid #3a8a34;padding:10px 14px;border-radius:4px}
+#rep .rph{width:150px;height:112px;object-fit:cover;border-radius:4px;border:1px solid #d6dfd2}#rep .rphs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
 #rep .foot{margin-top:28px;font-size:12px;color:#5b6a5c;text-align:center}
 @media(max-width:600px){.vrow{flex-direction:column;align-items:center}.mic{width:96px;height:96px}#rep{padding:20px 16px}#rep .info{grid-template-columns:1fr}.logo{width:72px}.who{margin-inline-start:0}}
 </style>
@@ -159,6 +161,8 @@ label.w{grid-column:1/-1}
   <div id="drafts" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"></div>
   <h2 style="margin:22px 0 10px;font-size:18px">اليوم بالأرقام</h2>
   <div class="kpis" id="kpis"></div>
+  <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><b>صور اليوم</b><button class="btn" id="dayCam" type="button">تصوير</button></div>
+   <p class="hint" style="margin:6px 0 0">صور عامة لأعمال اليوم (اختيارية)، تظهر في التقرير الأسبوعي والشهري.</p><div class="phs" id="dayPh"></div></div>
   <div class="card" style="margin-top:16px;border-top:4px solid #b0306a"><h2>مهام مطلوبة من المهندس</h2><div id="tasks"></div></div>
   <div class="card" style="margin-top:16px;border-top:4px solid #a14d00"><h2>احتياجات المشروع</h2><div id="needs"></div></div>
   <div class="card" style="margin-top:16px"><h2>أعمال مفتوحة (تُرحَّل حتى تُغلق)</h2><div id="open"></div></div>
@@ -197,6 +201,12 @@ label.w{grid-column:1/-1}
   <div id="rep"></div>
  </section>
 </main>
+<div id="cam" class="modal" hidden><div class="card" style="width:min(560px,100%)"><h2>التصوير</h2>
+ <video id="camV" playsinline autoplay muted style="width:100%;max-height:58vh;border-radius:10px;background:#000"></video>
+ <div class="phs" id="camShots"></div><p class="hint" id="camMsg" style="margin:6px 0"></p>
+ <div class="row"><button class="btn pri" id="camSnap" type="button">التقاط</button><button class="btn" id="camFlip" type="button">تبديل الكاميرا</button><button class="btn" id="camDone" type="button">تم</button></div></div></div>
+<div id="view" class="modal" hidden><div class="card" style="width:min(820px,100%);text-align:center"><img id="viewI" alt="" style="max-width:100%;max-height:72vh;border-radius:8px">
+ <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="viewX" type="button">إغلاق</button><button class="btn ghost" id="viewDel" type="button">حذف الصورة</button></div></div></div>
 <div id="modal" class="modal" hidden><div class="card"><h2>تعديل الإدخال</h2><div id="mBody"></div>
  <div class="row" style="margin-top:12px"><button class="btn pri" id="mSave">حفظ</button><button class="btn" id="mCancel">إلغاء</button></div></div></div>
 
@@ -204,7 +214,7 @@ label.w{grid-column:1/-1}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,getDoc,onSnapshot,enableIndexedDbPersistence} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,doc,addDoc,setDoc,updateDoc,deleteDoc,getDoc,onSnapshot,enableIndexedDbPersistence,query,where,getDocs} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const C=window.APP_CONFIG||{};const lm=document.getElementById('loginMsg');
 if(!C.firebase||!C.firebase.apiKey||String(C.firebase.apiKey).includes('ضع')){lm.textContent='لم تُضبط إعدادات Firebase بعد في ملف config.js.';}
 else{
@@ -222,6 +232,7 @@ onAuthStateChanged(auth,u=>{if(!u){document.getElementById('login').hidden=false
  const USER={me:async()=>({id:u.uid,name:u.displayName||'',avatarUrl:u.photoURL||'',isOwner}),
   profiles:async ids=>{const o={};for(const id of [].concat(ids)){if(!(id in memberNames)){memberNames[id]='';getDoc(doc(fs,'members',id)).then(g=>{if(g.exists())memberNames[id]=String(g.data().name||'')}).catch(()=>{})}
    o[id]={id,name:memberNames[id]||(id===u.uid?(u.displayName||''):''),avatarUrl:id===u.uid?(u.photoURL||''):''}}return o}};
+ window.__fbx={fs,collection,doc,addDoc,deleteDoc,onSnapshot,query,where,getDocs};
  ready({db:DB,user:USER,signOut:()=>signOut(auth)})});
 document.getElementById('gIn').onclick=async()=>{const pv=new GoogleAuthProvider();try{await signInWithPopup(auth,pv)}catch(e){if(String(e.code).includes('popup'))signInWithRedirect(auth,pv);else lm.textContent='تعذّر الدخول، حاول مرة أخرى.'}};
 window.__fb=readyP;}
@@ -347,9 +358,10 @@ function renderDrafts(){const box=$('#drafts');
  if(!drafts.length&&!updates.length){box.innerHTML='';return}
  box.innerHTML=`<h2 style="font-size:18px;margin:6px 0 0">راجع قبل الحفظ</h2>`+
  updates.map((u,i)=>`<div class="draft" style="--c:var(--acc)"><label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" data-u="${i}" ${u.on?'checked':''} style="width:22px;height:22px">تحديث: ${esc(u.text)} ← <b>${ST[u.status]||u.status}</b></label></div>`).join('')+
- drafts.map((d,i)=>`<div class="draft" style="--c:${SEC[d.sec]?.c||'#888'}">${fields(d,i)}<div class="row"><button class="btn sm ghost" data-del="${i}">حذف هذا الإدخال</button></div></div>`).join('')+
+ drafts.map((d,i)=>`<div class="draft" style="--c:${SEC[d.sec]?.c||'#888'}">${fields(d,i)}<div class="phs">${(d.photos||[]).map(x=>`<img class="ph" src="${x}" alt="">`).join('')}</div><div class="row"><button class="btn sm" type="button" data-dcam="${i}">تصوير (اختياري)</button><button class="btn sm ghost" data-del="${i}">حذف هذا الإدخال</button></div></div>`).join('')+
  `<div class="row"><button class="btn pri" id="saveAll">حفظ الكل</button><button class="btn" id="dropAll">إلغاء</button></div>`;
  bindFields(box,i=>drafts[i],renderDrafts);
+ box.querySelectorAll('[data-dcam]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dcam;openCam(sh=>{drafts[i].photos=(drafts[i].photos||[]).concat(sh).slice(0,4);renderDrafts()})});
  box.querySelectorAll('[data-u]').forEach(c=>c.onchange=()=>updates[+c.dataset.u].on=c.checked);
  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{drafts.splice(+b.dataset.del,1);renderDrafts()});
  $('#saveAll').onclick=saveAll;$('#dropAll').onclick=()=>{drafts=[];updates=[];renderDrafts()}}
@@ -435,8 +447,8 @@ async function analyze(){const t=$('#txt').value.trim();if(!t){$('#txt').focus()
  btn.disabled=false;btn.textContent='رتّب وصنّف';renderDrafts()}
 async function saveAll(){const b=$('#saveAll');b.disabled=true;
  try{for(const d of drafts){if(!d.text.trim()&&!Object.keys(d.counts||{}).length)continue;
-   const rec={...d,byId:myId,by:myId?'':'غير معروف',createdAt:Date.now(),closedAt:d.status==='done'?d.date:null};
-   if(col)await col.add(rec);else entries.push({...rec,id:'m'+Math.random().toString(36).slice(2)})}
+   const{photos:ph,...rest}=d;const rec={...rest,byId:myId,by:myId?'':'غير معروف',createdAt:Date.now(),closedAt:d.status==='done'?d.date:null};
+   if(col){const ref=await col.add(rec);for(const x of ph||[])await savePhoto(ref.id,x)}else entries.push({...rec,id:'m'+Math.random().toString(36).slice(2)})}
   for(const u of updates.filter(u=>u.on))await setStatus(u.id,u.status,u.note);
   drafts=[];updates=[];renderDrafts();if(!col)renderAll();setTimeout(()=>makeSummary(curEnd(),false),800)}
  catch(e){say(e?.code==='quota_exceeded'?'امتلأت مساحة السجل، احذف إدخالات قديمة.':'تعذّر الحفظ، حاول مرة أخرى.');b.disabled=false}}
@@ -474,13 +486,51 @@ const waTask=e=>'https://wa.me/'+engPhone()+'?text='+encodeURIComponent(`مهم�
 function itemHTML(e,quick){const s=SEC[e.sec]||SEC.other;const cn=(CNT[e.sec]||[]).filter(([k])=>num(e.counts?.[k])).map(([k,n])=>`${n}: ${num(e.counts[k])}`).join(' · ');
  const carried=isOpen(e)&&e.date<addD(today(),-6);
  return `<div class="item" style="--c:${s.c}"><span class="dot"></span><div><div>${esc(e.text)}${cn?` <b>${esc(cn)}</b>`:''}</div>
- <div class="meta"><span>${s.n}</span>${NUMSEC.includes(e.sec)?'':`<span class="tag ${e.status}">${stLbl(e)}</span>`}${carried?'<span class="tag late">مرحّل</span>':''}${e.due?`<span class="tag${e.status!=='done'&&e.due<today()?' late':''}">الموعد ${fmtS(e.due)}</span>`:''}${e.place?`<span>${esc(e.place)}</span>`:''}<span>${esc(nameOf(e))}</span>${quick?`<span>${fmtS(e.date)}</span>`:''}${e.note?`<span>ملاحظة: ${esc(e.note)}</span>`:''}</div></div>
- <div class="acts">${e.sec==='task'&&e.status!=='done'?`<a class="btn sm ghost" style="text-decoration:none;color:#128c4a" target="_blank" rel="noopener" href="${esc(waTask(e))}">واتساب</a>`:''}${quick?`<button class="btn sm" data-ok="${esc(e.id)}">تم</button>`:''}${isOwner?`<button class="btn sm ghost" data-ed="${esc(e.id)}">تعديل</button><button class="btn sm ghost" data-rm="${esc(e.id)}">حذف</button>`:''}</div></div>`}
+ <div class="meta"><span>${s.n}</span>${NUMSEC.includes(e.sec)?'':`<span class="tag ${e.status}">${stLbl(e)}</span>`}${carried?'<span class="tag late">مرحّل</span>':''}${e.due?`<span class="tag${e.status!=='done'&&e.due<today()?' late':''}">الموعد ${fmtS(e.due)}</span>`:''}${e.place?`<span>${esc(e.place)}</span>`:''}<span>${esc(nameOf(e))}</span>${quick?`<span>${fmtS(e.date)}</span>`:''}${e.note?`<span>ملاحظة: ${esc(e.note)}</span>`:''}</div>${phThumbs(e.id)}</div>
+ <div class="acts">${e.sec==='task'&&e.status!=='done'?`<a class="btn sm ghost" style="text-decoration:none;color:#128c4a" target="_blank" rel="noopener" href="${esc(waTask(e))}">واتساب</a>`:''}${quick?`<button class="btn sm" data-ok="${esc(e.id)}">تم</button>`:''}<button class="btn sm ghost" type="button" data-cp="${esc(e.id)}">تصوير</button>${isOwner?`<button class="btn sm ghost" data-ed="${esc(e.id)}">تعديل</button><button class="btn sm ghost" data-rm="${esc(e.id)}">حذف</button>`:''}</div></div>`}
 function bindItems(root){
+ root.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const id=b.dataset.cp;openCam(sh=>sh.forEach(x=>savePhoto(id,x)))});
+ root.querySelectorAll('[data-ph]').forEach(im=>im.onclick=()=>viewPh(im.dataset.ph));
  root.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>setStatus(b.dataset.ok,'done').then(bump));
  root.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>openEdit(b.dataset.ed));
  root.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='تأكيد الحذف';setTimeout(()=>{b.classList.remove('armed');b.textContent='حذف'},3000);return}
   if(col)await col.doc(b.dataset.rm).delete().catch(()=>say('تعذّر الحذف'));else{entries=entries.filter(e=>e.id!==b.dataset.rm);renderAll()}})}
+
+/* ---------- photos (live camera, optional) ---------- */
+let photos={},photosOn=false,camStream=null,camFacing='environment',camCb=null,camShots=[],viewing=null;
+const okImg=x=>typeof x==='string'&&x.startsWith('data:image/jpeg;base64,')&&x.length<900000;
+const phOf=id=>Object.entries(photos).filter(([,p])=>p.entryId===id&&okImg(p.data)).sort((a,b)=>a[1].at-b[1].at);
+const phThumbs=id=>{const l=phOf(id);return l.length?`<div class="phs">${l.map(([k,p])=>`<img class="ph" data-ph="${esc(k)}" src="${p.data}" alt="صورة">`).join('')}</div>`:''};
+function photosSub(){const F=window.__fbx;if(photosOn||!F)return;photosOn=true;
+ F.onSnapshot(F.query(F.collection(F.fs,'photos'),F.where('date','>=',addD(today(),-62))),sn=>{const o={};sn.forEach(d=>o[d.id]=d.data());photos={...photos,...o};for(const k in photos)if(!o[k]&&photos[k].date>=addD(today(),-62))delete photos[k];renderAll();renderDayPh()},()=>{photosOn=false})}
+const loadedRanges=new Set();
+async function ensurePhotos(s,e){const F=window.__fbx;if(!F||s>=addD(today(),-62)||loadedRanges.has(s+e))return;loadedRanges.add(s+e);
+ try{const sn=await F.getDocs(F.query(F.collection(F.fs,'photos'),F.where('date','>=',s),F.where('date','<=',e)));sn.forEach(d=>photos[d.id]=d.data());renderReport(null)}catch(x){}}
+async function savePhoto(entryId,data){const F=window.__fbx;if(!F||!okImg(data))return;
+ try{await F.addDoc(F.collection(F.fs,'photos'),{entryId:entryId||'',date:today(),data,byId:myId,at:Date.now()})}catch(x){say('تعذّر حفظ الصورة.')}}
+async function openCam(cb){camCb=cb;camShots=[];$('#camShots').innerHTML='';$('#camMsg').textContent='';$('#cam').hidden=false;await startCam()}
+async function startCam(){stopCam();try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing,width:{ideal:1280}},audio:false});$('#camV').srcObject=camStream}
+ catch(e){$('#camMsg').textContent='تعذّر فتح الكاميرا. اسمح للمتصفح باستخدام الكاميرا من أيقونة القفل بجانب العنوان.'}}
+function stopCam(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null}
+$('#camSnap').onclick=()=>{const v=$('#camV');if(!v.videoWidth)return;if(camShots.length>=4){$('#camMsg').textContent='الحد أربع صور في كل مرة.';return}
+ const W=Math.min(960,v.videoWidth),H=Math.round(v.videoHeight*W/v.videoWidth);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(v,0,0,W,H);
+ g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,H-32,W,32);g.fillStyle='#fff';g.font='bold 17px Tahoma,sans-serif';g.textAlign='right';g.direction='rtl';
+ g.fillText('حمام البستان — '+new Date().toLocaleString('ar-SA-u-ca-gregory-nu-latn',{dateStyle:'medium',timeStyle:'short'}),W-10,H-10);
+ let d=c.toDataURL('image/jpeg',.62);if(d.length>850000)d=c.toDataURL('image/jpeg',.45);camShots.push(d);
+ const im=new Image();im.className='ph';im.src=d;$('#camShots').append(im);$('#camMsg').textContent=`التُقطت ${camShots.length} — اضغط «تم» للحفظ.`};
+$('#camFlip').onclick=()=>{camFacing=camFacing==='environment'?'user':'environment';startCam()};
+$('#camDone').onclick=()=>{stopCam();$('#cam').hidden=true;const sh=camShots.slice(0,4);camShots=[];if(sh.length&&camCb)camCb(sh)};
+function viewPh(k){const p=photos[k];if(!p||!okImg(p.data))return;viewing=k;$('#viewI').src=p.data;$('#viewDel').hidden=!(isOwner||p.byId===myId);$('#view').hidden=false}
+$('#viewX').onclick=()=>{$('#view').hidden=true;viewing=null};
+$('#viewDel').onclick=async()=>{const b=$('#viewDel');if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='تأكيد الحذف';setTimeout(()=>{b.classList.remove('armed');b.textContent='حذف الصورة'},3000);return}
+ const F=window.__fbx;try{await F.deleteDoc(F.doc(F.fs,'photos',viewing));delete photos[viewing];$('#view').hidden=true;renderAll();renderDayPh()}catch(x){say('تعذّر حذف الصورة.')}};
+function renderDayPh(){const l=phOf('').filter(([,p])=>p.date===today());const box=$('#dayPh');box.innerHTML=l.map(([k,p])=>`<img class="ph" data-ph="${esc(k)}" src="${p.data}" alt="صورة">`).join('');box.querySelectorAll('[data-ph]').forEach(im=>im.onclick=()=>viewPh(im.dataset.ph))}
+$('#dayCam').onclick=()=>openCam(sh=>sh.forEach(x=>savePhoto('',x)));
+function repPhotos(s,e){ensurePhotos(s,e);const inR=Object.entries(photos).filter(([,p])=>p.date>=s&&p.date<=e&&okImg(p.data)).sort((a,b)=>a[1].at-b[1].at);
+ if(!inR.length)return'';const byE={};for(const[k,p]of inR)(byE[p.entryId]=byE[p.entryId]||[]).push(p);
+ let h='<h2>٩. صور الأعمال</h2>';for(const[id,l]of Object.entries(byE)){if(!id)continue;const en=entries.find(x=>x.id===id);h+=`<h3>${esc(en?en.text:'عمل')}</h3><div class="rphs">${l.map(p=>`<img class="rph" src="${p.data}" alt="">`).join('')}</div>`}
+ if(byE['']){const byD={};for(const p of byE[''])(byD[p.date]=byD[p.date]||[]).push(p);for(const[d,l]of Object.entries(byD).sort())h+=`<h3>صور يوم ${fmtD(d)}</h3><div class="rphs">${l.map(p=>`<img class="rph" src="${p.data}" alt="">`).join('')}</div>`}
+ return h}
 
 /* ---------- edit modal ---------- */
 function openEdit(id){const e=entries.find(x=>x.id===id);if(!e)return;editing={...e,counts:{...(e.counts||{})}};drawEdit();$('#modal').hidden=false}
@@ -550,6 +600,7 @@ function renderReport(ai){lbl();const s=wStart(),e=wEnd;const d=weekData(s,e),p=
  <h2>٦. الأعمال المرحّلة وخطط الأسبوع القادم والتطوير</h2>${plans.length?`<ul>${plans.map(li).join('')}</ul>`:'<p>لا توجد خطط مسجلة.</p>'}
  <h2>٧. احتياجات المشروع</h2>${pneeds.length?`<table><tr><th>الاحتياج</th><th>تاريخ الطلب</th><th>الحالة</th><th>ملاحظة</th></tr>${pneeds.map(x=>`<tr><td>${esc(x.text)}${x.place?` (${esc(x.place)})`:''}</td><td class="n">${fmtS(x.date)}</td><td>${stLbl(x)}</td><td>${esc(x.note||'—')}</td></tr>`).join('')}</table>`:'<p>لا توجد احتياجات مسجلة.</p>'}
  <h2>٨. ملاحظات تتطلب قرار الإدارة</h2><div contenteditable="true">${needs.length?`<ul>${needs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>لا يوجد.</p>'}</div>
+ ${repPhotos(s,e)}
  <div class="foot">مزرعة حمام البستان — سجل متابعة الأعمال التشغيلية</div>`;
  const prep=$('#rep .info [contenteditable]');prep.oninput=()=>ls.set('prep',prep.textContent.trim())}
 const repMsg=t=>{const m=$('#repMsg');m.hidden=!t;m.textContent=t||''};
@@ -640,7 +691,7 @@ claude.use('downloads').then(d=>{downloads=d});
 claude.use('db').then(d=>{if(!d){say('الحفظ الدائم غير متاح في هذا العرض؛ ما تسجله الآن لن يُحفظ.');return}
  db=d;col=db.collection('entries');rcol=db.collection('reports');initUsers()});
 let dataOn=false;
-function startData(){if(dataOn||!col||!userKnown||gated())return;dataOn=true;
+function startData(){if(dataOn||!col||!userKnown||gated())return;dataOn=true;photosSub();
  rcol.onSnapshot(sn=>{sn.docs.forEach(x=>{const v=x.data()||{};if(Array.isArray(v.summary))aiCache[x.id]={summary:v.summary.map(String),needs:(v.needs||[]).map(String)}});if(!$('[data-view=report]').hidden)renderReport(null)},()=>{});const tm=setTimeout(()=>say('تعذّر الوصول إلى البيانات حتى الآن…'),10000);
  col.onSnapshot(snap=>{if(!snap.metadata.fromCache){clearTimeout(tm);say('')}
   entries=snap.docs.map(x=>{const v=x.data()||{};return{...v,id:x.id,sec:SEC[v.sec]?String(v.sec):'other',text:String(v.text??''),date:String(v.date??today()),by:String(v.by??''),status:ST[v.status]?String(v.status):'done',byId:v.byId?String(v.byId):null}});renderAll();resolveNames()},

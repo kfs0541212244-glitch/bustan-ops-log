@@ -33,6 +33,13 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'closedAt', 'note', 'doneAt', 'doneBy']));
       allow delete: if isAdmin();
     }
+    // الصور الملتقطة بالكاميرا (اختيارية)
+    match /photos/{id} {
+      allow read: if approved();
+      allow create: if approved() && request.resource.data.byId == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.data.size() < 900000;
+      allow delete: if isAdmin() || (approved() && resource.data.byId == request.auth.uid);
+    }
     // الملخصات الأسبوعية
     match /reports/{id} {
       allow read, write: if approved();
