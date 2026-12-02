@@ -385,8 +385,8 @@ function blank(text){return{sec:'other',status:'done',text,place:'',note:'',coun
 
 /* ---------- keyword classifier (Arabic, Saudi dialect) ---------- */
 const AR='٠١٢٣٤٥٦٧٨٩';const toEn=x=>x.replace(/[٠-٩]/g,d=>AR.indexOf(d));
-const WN={'واحد':1,'وحدة':1,'وحده':1,'اثنين':2,'ثنتين':2,'اثنان':2,'ثلاث':3,'ثلاثة':3,'ثلاثه':3,'اربع':4,'أربع':4,'اربعة':4,'أربعة':4,'خمس':5,'خمسة':5,'ست':6,'ستة':6,'سبع':7,'سبعة':7,'ثمان':8,'ثمانية':8,'تسع':9,'تسعة':9,'عشر':10,'عشرة':10,'مية':100,'ميه':100,'مئة':100,'ميتين':200,'مئتين':200,'الف':1000,'ألف':1000};
-const norm=x=>toEn(x).replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة\b/g,'ه');
+const WN={'واحد':1,'وحدة':1,'وحده':1,'اثنين':2,'ثنتين':2,'اثنان':2,'ثلاث':3,'ثلاثة':3,'ثلاثه':3,'اربع':4,'أربع':4,'اربعة':4,'أربعة':4,'خمس':5,'خمسة':5,'ست':6,'ستة':6,'سبع':7,'سبعة':7,'ثمان':8,'ثمانية':8,'تسع':9,'تسعة':9,'عشر':10,'عشرة':10,'مية':100,'ميه':100,'مئة':100,'ميتين':200,'مئتين':200,'الف':1000,'ألف':1000,'فرخين':2,'فروخين':2,'بيضتين':2,'بيضين':2};
+const norm=x=>toEn(x).replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
 const has=(t,re)=>re.test(norm(t));
 const firstNum=t=>{const m=toEn(t).match(/\d+/);if(m)return+m[0];for(const w of norm(t).split(/\s+/))if(WN[w]||WN[w.replace(/^و/,'')])return WN[w]||WN[w.replace(/^و/,'')];return 0};
 const numNear=(t,re)=>{const n=norm(t);const m=n.match(new RegExp('(\\d+)\\s*(?:\\S+\\s+)?'+re.source))||n.match(new RegExp(re.source+'\\S*\\s*(\\d+)'));if(m)return+m[1];
@@ -401,9 +401,9 @@ function classify(text){const items=[],ups=[];
   if(/^(?:خلصنا|انتهينا|تم|خلص|انتهى|انجزنا)/.test(n)){const w=n.split(/\s+/).filter(x=>x.length>2).slice(1);
    const hit=open.map(e=>({e,sc:w.filter(x=>norm(e.text).includes(x)).length})).sort((a,b)=>b.sc-a.sc)[0];
    if(hit&&hit.sc>=1){ups.push({id:hit.e.id,text:hit.e.text,status:'done',note:'',on:true});continue}}
-  if(/نفق|نافق|ميت|مات|ماتت|فاسد|خربان/.test(n)){sec='dead';
+  if(/(?:^|\s)و?(?:نفق|نفقت|نافق|ميت|ميته|مات|ماتت|ماتو|ماتوا)(?=\s|$)|فاسد|خربان/.test(n)){sec='dead';
    const bad=numNear(p,/بيض/);const mo=numNear(p,/(?:امهات|ام)(?=\s|$)/);let ch=numNear(p,/(?:فرخ|فروخ|فراخ|فرخه)/);
-   if(/فاسد|خربان/.test(n)&&bad)counts.badEgg=bad;if(mo)counts.deadMother=mo;else if(/(?:^|\s)و?ام(?:\s|$)/.test(n))counts.deadMother=1;
+   if(/فاسد|خربان/.test(n)&&bad)counts.badEgg=bad;if(mo)counts.deadMother=mo;else if(/(?:^|\s)و?امين(?:\s|$)/.test(n))counts.deadMother=2;else if(/(?:^|\s)و?ام(?:\s|$)/.test(n))counts.deadMother=1;
    if(ch)counts.deadChick=ch;if(!Object.keys(counts).length){const f=firstNum(p);if(f)(/بيض/.test(n)?counts.badEgg=f:counts.deadChick=f)}}
   else if(/فقاس|مفقس/.test(n)){sec='hatch';const e=numNear(p,/بيض/);const h=numNear(p,/(?:فرخ|فروخ|فراخ)/);
    if(/دخل|حطينا|ادخلنا/.test(n)&&e)counts.eggsIn=e;if(/طلع|فقس|خرج|طلعت/.test(n)&&h)counts.hatched=h;
