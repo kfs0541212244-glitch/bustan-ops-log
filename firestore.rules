@@ -1,9 +1,9 @@
 rules_version = '2';
-// قواعد حماية سجل متابعة الأعمال التشغيلية — استبدل ADMIN_EMAIL ببريد مسؤول السجل نفسه المكتوب في config.js
+// قواعد حماية سجل متابعة الأعمال التشغيلية — مزرعة حمام البستان
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && request.auth.token.email.lower() == 'ADMIN_EMAIL'.lower(); }
+    function isAdmin() { return signedIn() && request.auth.token.email.lower() == 'kfs0541212244@gmail.com'.lower(); }
     function approved() {
       return isAdmin() || (signedIn()
         && exists(/databases/$(database)/documents/approvals/$(request.auth.uid))

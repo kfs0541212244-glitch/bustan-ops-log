@@ -10,5 +10,5 @@ window.APP_CONFIG = {
     appId: "ضع_هنا"
   },
   // بريد Google لمسؤول السجل: هو وحده يوافق على المستخدمين ويعدّل ويحذف
-  adminEmail: "ضع_بريدك@gmail.com"
+  adminEmail: "kfs0541212244@gmail.com"
 };

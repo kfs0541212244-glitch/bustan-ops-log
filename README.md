@@ -8,7 +8,7 @@
 1. ادخل https://console.firebase.google.com بحساب Google واضغط **إضافة مشروع**، وسمّه مثلاً `bustan-ops-log`.
 2. من القائمة: **Build ← Authentication ← Get started**، ثم فعّل **Google** كطريقة دخول.
 3. من القائمة: **Build ← Firestore Database ← Create database**، واختر موقعاً قريباً (مثل `europe-west` أو `me-central`)، وابدأ في **Production mode**.
-4. في Firestore افتح تبويب **Rules**، وانسخ محتوى ملف `firestore.rules`، واستبدل `ADMIN_EMAIL` ببريدك، ثم **Publish**.
+4. في Firestore افتح تبويب **Rules**، وانسخ محتوى ملف `firestore.rules`، ثم **Publish**.
 5. من **إعدادات المشروع (رمز الترس) ← General ← Your apps** اضغط رمز الويب `</>`، وسجّل تطبيقاً، وانسخ قيم `firebaseConfig`.
 
 ### ٢. ضبط ملف config.js
