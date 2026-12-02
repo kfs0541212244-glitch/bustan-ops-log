@@ -61,6 +61,7 @@ label.w{grid-column:1/-1}
 .qb{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--surface);padding:6px 14px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .qb::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}.qb:hover{background:var(--sunk)}
 .ph{width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--line)}.phs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.qb.on{border-color:var(--acc);background:var(--soft)}.orig{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:16px}.orig small{display:block;color:var(--muted);font-size:12px}
 .dgrp{border:1px solid var(--line);border-inline-start:5px solid var(--c);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px;background:color-mix(in srgb,var(--c) 6%,var(--surface))}
 .dgh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.dgh b{color:var(--c);font-family:'Readex Pro';font-size:16px}.dgh .btn{margin-inline-start:auto}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
@@ -94,7 +95,7 @@ label.w{grid-column:1/-1}
 #rep .sum{background:#f2f5ef;border-inline-start:4px solid #3a8a34;padding:10px 14px;border-radius:4px}
 #rep .rph{width:150px;height:112px;object-fit:cover;border-radius:4px;border:1px solid #d6dfd2}#rep .rphs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
 #rep .foot{margin-top:28px;font-size:12px;color:#5b6a5c;text-align:center}
-@media(max-width:600px){.vrow{flex-direction:column;align-items:center}.mic{width:96px;height:96px}#rep{padding:20px 16px}#rep .info{grid-template-columns:1fr}.logo{width:72px}.who{margin-inline-start:0}}
+@media(max-width:600px){.item{grid-template-columns:auto minmax(0,1fr)}.item .acts{grid-column:1/-1;flex-wrap:wrap;justify-content:flex-start}.vrow{flex-direction:column;align-items:center}.mic{width:96px;height:96px}#rep{padding:20px 16px}#rep .info{grid-template-columns:1fr}.logo{width:72px}.who{margin-inline-start:0}}
 </style>
 </head>
 <body>
@@ -148,6 +149,7 @@ label.w{grid-column:1/-1}
   <button id="alerts" type="button" hidden style="width:100%;text-align:start;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:12px 14px;font-weight:600;cursor:pointer"></button>
   <div class="card voice">
    <h2>سجّل أعمال اليوم بصوتك</h2>
+   <div class="row" id="langs" style="margin-bottom:12px"></div>
    <div class="vrow">
     <button class="mic" id="mic" aria-label="ابدأ التسجيل الصوتي" title="اضغط وتكلم"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg></button>
     <div style="flex:1;width:100%;display:flex;flex-direction:column;gap:8px">
@@ -249,7 +251,7 @@ window.claude={use(name){
  if(name==='dictation'){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return Promise.resolve(null);
   let rec=null,P=()=>{},F=()=>{},S=()=>{},endR=null;
   return Promise.resolve({onPartial(f){P=f},onFinal(f){F=f},onState(f){S=f},
-   start(){return new Promise((res,rej)=>{let ok=false;rec=new SR();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;
+   start(){return new Promise((res,rej)=>{let ok=false;rec=new SR();rec.lang=window.__micLang||'ar-SA';rec.continuous=true;rec.interimResults=true;
     rec.onstart=()=>{ok=true;S({state:'listening'});res()};
     rec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)F({text:x[0].transcript.trim()});else it+=x[0].transcript}P({text:it})};
     rec.onerror=e=>{const c=(e.error==='not-allowed'||e.error==='service-not-allowed')?'not_granted':e.error;if(!ok)rej({code:c});else S({state:'idle',reason:c})};
@@ -344,14 +346,14 @@ const secOpts=v=>SECS.map(s=>`<option value="${s.id}"${s.id===v?' selected':''}>
 const stOpts=v=>Object.entries(ST).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
 function fields(it,i){const cn=CNT[it.sec]||[];
  return `<div class="grid">
- <label>القسم<select data-f="sec" data-i="${i}">${secOpts(it.sec)}</select></label>
- ${NUMSEC.includes(it.sec)?'':`<label>الحالة<select data-f="status" data-i="${i}">${stOpts(it.status)}</select></label>`}
- <label>التاريخ<input type="date" data-f="date" data-i="${i}" value="${esc(it.date)}"></label>
- ${it.sec==='task'?`<label>موعد التنفيذ<input type="date" data-f="due" data-i="${i}" value="${esc(it.due)}"></label>`:''}
- <label>الموقع / العنبر<input data-f="place" data-i="${i}" value="${esc(it.place)}"></label>
- ${cn.map(([k,n])=>`<label>${n}<input inputmode="numeric" data-c="${k}" data-i="${i}" value="${esc(it.counts?.[k]||'')}"></label>`).join('')}
- <label class="w">وصف العمل<input data-f="text" data-i="${i}" value="${esc(it.text)}"></label>
- <label class="w">ملاحظات / سبب التأخير<input data-f="note" data-i="${i}" value="${esc(it.note)}"></label></div>`}
+ <label>${T('f_sec')}<select data-f="sec" data-i="${i}">${SECS.map(s=>`<option value="${s.id}"${s.id===it.sec?' selected':''}>${TS(s.id)}</option>`).join('')}</select></label>
+ ${NUMSEC.includes(it.sec)?'':`<label>${T('f_status')}<select data-f="status" data-i="${i}">${Object.keys(ST).map(k=>`<option value="${k}"${k===it.status?' selected':''}>${T('st_'+k)}</option>`).join('')}</select></label>`}
+ <label>${T('f_date')}<input type="date" data-f="date" data-i="${i}" value="${esc(it.date)}"></label>
+ ${it.sec==='task'?`<label>${T('f_due')}<input type="date" data-f="due" data-i="${i}" value="${esc(it.due)}"></label>`:''}
+ <label>${T('f_place')}<input data-f="place" data-i="${i}" value="${esc(it.place)}"></label>
+ ${cn.map(([k,n])=>`<label>${T('c_'+k)}<input inputmode="numeric" data-c="${k}" data-i="${i}" value="${esc(it.counts?.[k]||'')}"></label>`).join('')}
+ ${it.orig?`<div class="orig w" style="grid-column:1/-1" dir="auto"><small>${T('orig')}</small>${esc(it.orig)}</div>`:''}<label class="w">${it.orig?T('arText'):T('f_text')}<input dir="rtl" data-f="text" data-i="${i}" value="${esc(it.text)}"></label>
+ <label class="w">${T('f_note')}<input data-f="note" data-i="${i}" value="${esc(it.note)}"></label></div>`}
 function bindFields(root,get,rerender){root.querySelectorAll('[data-f],[data-c]').forEach(el=>{
  el.oninput=el.onchange=()=>{const it=get(+el.dataset.i);if(el.dataset.c){it.counts={...(it.counts||{})};it.counts[el.dataset.c]=num(el.value)}
   else{it[el.dataset.f]=el.value;if(el.dataset.f==='sec'&&el.type!=='text'){if(NUMSEC.includes(it.sec))it.status='done';rerender()}}}})}
@@ -359,10 +361,10 @@ function bindFields(root,get,rerender){root.querySelectorAll('[data-f],[data-c]'
 /* ---------- drafts ---------- */
 function renderDrafts(){const box=$('#drafts');
  if(!drafts.length&&!updates.length){box.innerHTML='';return}
- box.innerHTML=`<h2 style="font-size:18px;margin:6px 0 0">راجع قبل الحفظ</h2>`+
+ box.innerHTML=`<h2 style="font-size:18px;margin:6px 0 0">${T('review')}</h2>`+
  updates.map((u,i)=>`<div class="draft" style="--c:var(--acc)"><label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" data-u="${i}" ${u.on?'checked':''} style="width:22px;height:22px">تحديث: ${esc(u.text)} ← <b>${ST[u.status]||u.status}</b></label></div>`).join('')+
- SECS.filter(sc=>drafts.some(d=>d.sec===sc.id)).map(sc=>{const ix=drafts.map((d,i)=>d.sec===sc.id?i:-1).filter(i=>i>=0);return `<div class="dgrp" style="--c:${sc.c}"><div class="dgh"><b>${sc.n}</b><span class="hint">${ix.length} ${ix.length===1?'إدخال':'إدخالات'}</span>${ix.length>1?`<button class="btn sm" type="button" data-sg="${sc.id}">حفظ القسم</button>`:''}</div>`+ix.map(i=>{const d=drafts[i];return `<div class="draft" style="--c:${SEC[d.sec]?.c||'#888'}">${fields(d,i)}<div class="phs">${(d.photos||[]).map(x=>`<img class="ph" src="${x}" alt="">`).join('')}</div><div class="row"><button class="btn sm pri" type="button" data-s1="${i}">حفظ هذا</button><button class="btn sm" type="button" data-dcam="${i}">تصوير (اختياري)</button><button class="btn sm ghost" data-del="${i}">حذف هذا الإدخال</button></div></div>`}).join('')+'</div>'}).join('')+
- `<div class="row"><button class="btn pri" id="saveAll">حفظ الكل</button><button class="btn" id="dropAll">إلغاء</button></div>`;
+ SECS.filter(sc=>drafts.some(d=>d.sec===sc.id)).map(sc=>{const ix=drafts.map((d,i)=>d.sec===sc.id?i:-1).filter(i=>i>=0);return `<div class="dgrp" style="--c:${sc.c}"><div class="dgh"><b>${TS(sc.id)}</b><span class="hint">${ix.length} ${ix.length===1?T('n1'):T('nN')}</span>${ix.length>1?`<button class="btn sm" type="button" data-sg="${sc.id}">${T('saveSec')}</button>`:''}</div>`+ix.map(i=>{const d=drafts[i];return `<div class="draft" style="--c:${SEC[d.sec]?.c||'#888'}">${fields(d,i)}<div class="phs">${(d.photos||[]).map(x=>`<img class="ph" src="${x}" alt="">`).join('')}</div><div class="row"><button class="btn sm pri" type="button" data-s1="${i}">${T('save1')}</button><button class="btn sm" type="button" data-dcam="${i}">${T('cam')}</button><button class="btn sm ghost" data-del="${i}">${T('del')}</button></div></div>`}).join('')+'</div>'}).join('')+
+ `<div class="row"><button class="btn pri" id="saveAll">${T('saveAll')}</button><button class="btn" id="dropAll">${T('cancel')}</button></div>`;
  bindFields(box,i=>drafts[i],renderDrafts);
  box.querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>saveSome([+b.dataset.s1],b));
  box.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>saveSome(drafts.map((d,i)=>d.sec===b.dataset.sg?i:-1).filter(i=>i>=0),b));
@@ -383,6 +385,35 @@ $('#quick').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=QUICK
  const i=drafts.length-1;const el=$('#drafts').querySelector(q.c?`[data-i="${i}"][data-c="${q.c}"]`:`[data-i="${i}"][data-f="${q.f}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus()}});
 function blank(text){return{sec:'other',status:'done',text,place:'',note:'',counts:{},date:today()}}
 
+
+/* ---------- languages: mic + review in the worker's language, saved in Arabic ---------- */
+const LANGS=[{c:'ar',n:'العربية',sr:'ar-SA',dir:'rtl'},{c:'hi',n:'हिन्दी',sr:'hi-IN',dir:'ltr'},{c:'en',n:'English',sr:'en-IN',dir:'ltr'},{c:'ne',n:'नेपाली',sr:'ne-NP',dir:'ltr'},{c:'ur',n:'اردو',sr:'ur-PK',dir:'rtl'},{c:'bn',n:'বাংলা',sr:'bn-BD',dir:'ltr'}];
+const LNAME={ar:'العربية',hi:'الهندية',en:'الإنجليزية',ne:'النيبالية',ur:'الأردية',bn:'البنغالية'};
+const K=['s_maint','s_clean','s_proj','s_recs','s_done','s_dev','s_prod','s_hatch','s_dead','s_task','s_need','s_other','st_done','st_prog','st_late','st_plan','f_sec','f_status','f_date','f_due','f_place','f_text','f_note','c_market','c_eggsIn','c_hatched','c_deadChick','c_deadMother','c_badEgg','analyze','review','save1','saveSec','saveAll','cancel','del','cam','orig','arText','translating','listen','tfail','title','ph','n1','nN'];
+const DICT={
+ ar:['الصيانة','النظافة والتعقيم','أعمال المشروع','سجلات المشروع','المنجزات','خطط التطوير','الإنتاج','الفقاسة','النافق','مهام مطلوبة من المهندس','احتياجات المشروع','أخرى','منجز','جارٍ','متأخر','مخطط','القسم','الحالة','التاريخ','موعد التنفيذ','الموقع / العنبر','وصف العمل','ملاحظات / سبب التأخير','فراخ جاهزة للتسويق','بيض داخل للفقاسة','فرخ خارج من الفقاسة','نافق فرخ','نافق أمهات','بيض فاسد','رتّب وصنّف','راجع قبل الحفظ','حفظ هذا','حفظ القسم','حفظ الكل','إلغاء','حذف هذا الإدخال','تصوير (اختياري)','كلامك','بالعربي (يُحفظ هكذا)','جاري الترجمة…','أسمعك… تكلم، واضغط الدائرة مرة أخرى عند الانتهاء.','تعذّرت الترجمة، تحقق من الاتصال بالإنترنت.','سجّل أعمال اليوم بصوتك','تكلم أو اكتب أعمالك…','إدخال','إدخالات'],
+ en:['Maintenance','Cleaning & disinfection','Project works','Project records','Achievements','Development plans','Production','Hatchery','Mortality','Tasks for the engineer','Project needs','Other','Done','In progress','Delayed','Planned','Section','Status','Date','Due date','Location / shed','Work description','Notes / delay reason','Chicks ready for market','Eggs into hatchery','Chicks hatched','Dead chicks','Dead breeders','Spoiled eggs','Organize','Review before saving','Save this','Save section','Save all','Cancel','Delete this entry','Photo (optional)','What you said','Arabic (saved like this)','Translating…','Listening… speak, then tap the circle again when done.','Translation failed — check your internet connection.',"Record today's work by voice",'Speak or type your work…','entry','entries'],
+ hi:['रखरखाव','सफाई और कीटाणुशोधन','परियोजना कार्य','परियोजना रिकॉर्ड','उपलब्धियाँ','विकास योजनाएँ','उत्पादन','हैचरी','मृत्यु (मरे हुए)','इंजीनियर के लिए काम','परियोजना की ज़रूरतें','अन्य','पूरा','चल रहा है','देरी','योजना में','विभाग','स्थिति','तारीख','अंतिम तिथि','जगह / शेड','काम का विवरण','नोट / देरी का कारण','बिक्री के लिए तैयार चूज़े','हैचरी में डाले अंडे','निकले चूज़े','मरे चूज़े','मरी माँ (प्रजनक)','खराब अंडे','व्यवस्थित करें','सेव करने से पहले जाँचें','यह सेव करें','विभाग सेव करें','सब सेव करें','रद्द करें','यह हटाएँ','फ़ोटो (वैकल्पिक)','आपने क्या कहा','अरबी में (ऐसे ही सेव होगा)','अनुवाद हो रहा है…','सुन रहा हूँ… बोलिए, खत्म होने पर गोले को फिर दबाएँ।','अनुवाद नहीं हो सका — इंटरनेट जाँचें।','आज का काम आवाज़ से दर्ज करें','अपना काम बोलें या लिखें…','प्रविष्टि','प्रविष्टियाँ'],
+ ne:['मर्मत','सफाइ र कीटाणुनाशन','परियोजना काम','परियोजना अभिलेख','उपलब्धिहरू','विकास योजनाहरू','उत्पादन','ह्याचरी','मृत्यु (मरेका)','इन्जिनियरका लागि काम','परियोजनाका आवश्यकताहरू','अन्य','सकियो','चलिरहेको','ढिलो','योजनामा','विभाग','अवस्था','मिति','अन्तिम मिति','ठाउँ / सेड','कामको विवरण','टिप्पणी / ढिलाइको कारण','बिक्रीका लागि तयार चल्ला','ह्याचरीमा राखिएका अण्डा','निस्केका चल्ला','मरेका चल्ला','मरेका माउ','बिग्रेका अण्डा','मिलाउनुहोस्','सेभ गर्नु अघि जाँच्नुहोस्','यो सेभ गर्नुहोस्','विभाग सेभ गर्नुहोस्','सबै सेभ गर्नुहोस्','रद्द गर्नुहोस्','यो मेटाउनुहोस्','फोटो (ऐच्छिक)','तपाईंले भन्नुभएको','अरबीमा (यसरी नै सेभ हुन्छ)','अनुवाद हुँदैछ…','सुन्दैछु… बोल्नुहोस्, सकिएपछि गोलो फेरि थिच्नुहोस्।','अनुवाद भएन — इन्टरनेट जाँच्नुहोस्।','आजको काम आवाजबाट दर्ता गर्नुहोस्','आफ्नो काम बोल्नुहोस् वा लेख्नुहोस्…','प्रविष्टि','प्रविष्टिहरू'],
+ ur:['مرمت','صفائی اور جراثیم کشی','منصوبے کے کام','منصوبے کا ریکارڈ','کامیابیاں','ترقیاتی منصوبے','پیداوار','ہیچری','اموات (مردہ)','انجینئر کے لیے کام','منصوبے کی ضروریات','دیگر','مکمل','جاری','تاخیر','منصوبہ بند','شعبہ','حالت','تاریخ','آخری تاریخ','جگہ / شیڈ','کام کی تفصیل','نوٹ / تاخیر کی وجہ','فروخت کے لیے تیار چوزے','ہیچری میں ڈالے گئے انڈے','نکلے ہوئے چوزے','مردہ چوزے','مردہ مائیں','خراب انڈے','ترتیب دیں','محفوظ کرنے سے پہلے دیکھیں','یہ محفوظ کریں','شعبہ محفوظ کریں','سب محفوظ کریں','منسوخ','یہ حذف کریں','تصویر (اختیاری)','آپ نے کیا کہا','عربی میں (ایسے ہی محفوظ ہوگا)','ترجمہ ہو رہا ہے…','سن رہا ہوں… بولیں، ختم ہونے پر دائرہ دوبارہ دبائیں۔','ترجمہ نہیں ہو سکا — انٹرنیٹ چیک کریں۔','آج کا کام آواز سے درج کریں','اپنا کام بولیں یا لکھیں…','اندراج','اندراجات'],
+ bn:['রক্ষণাবেক্ষণ','পরিষ্কার ও জীবাণুমুক্তকরণ','প্রকল্পের কাজ','প্রকল্পের রেকর্ড','অর্জন','উন্নয়ন পরিকল্পনা','উৎপাদন','হ্যাচারি','মৃত্যু (মৃত)','ইঞ্জিনিয়ারের জন্য কাজ','প্রকল্পের প্রয়োজন','অন্যান্য','সম্পন্ন','চলছে','বিলম্বিত','পরিকল্পিত','বিভাগ','অবস্থা','তারিখ','শেষ তারিখ','জায়গা / শেড','কাজের বিবরণ','নোট / দেরির কারণ','বিক্রির জন্য প্রস্তুত বাচ্চা','হ্যাচারিতে দেওয়া ডিম','বের হওয়া বাচ্চা','মৃত বাচ্চা','মৃত মা','নষ্ট ডিম','সাজান','সংরক্ষণের আগে দেখুন','এটি সংরক্ষণ করুন','বিভাগ সংরক্ষণ করুন','সব সংরক্ষণ করুন','বাতিল','এটি মুছুন','ছবি (ঐচ্ছিক)','আপনি যা বলেছেন','আরবিতে (এভাবেই সংরক্ষিত হবে)','অনুবাদ হচ্ছে…','শুনছি… বলুন, শেষ হলে বৃত্তটি আবার চাপুন।','অনুবাদ হয়নি — ইন্টারনেট দেখুন।','আজকের কাজ কণ্ঠে লিখুন','আপনার কাজ বলুন বা লিখুন…','এন্ট্রি','এন্ট্রি']};
+let micLang=(()=>{try{return localStorage.getItem('micLang')||'ar'}catch(e){return 'ar'}})();if(!DICT[micLang])micLang='ar';
+const T=k=>{const i=K.indexOf(k);return (DICT[micLang]||DICT.ar)[i]||DICT.ar[i]||k};
+const TS=id=>T('s_'+id);
+window.__micLang=(LANGS.find(l=>l.c===micLang)||LANGS[0]).sr;
+function detectLang(t,sel){if(/[\u0900-\u097F]/.test(t))return sel==='ne'?'ne':'hi';if(/[\u0980-\u09FF]/.test(t))return'bn';
+ if(/[\u0600-\u06FF]/.test(t))return(sel==='ur'||/[ٹڈڑںےۓہھگکپچژ]/.test(t))?'ur':'ar';if(/[A-Za-z]{2,}/.test(t))return'en';return sel}
+async function translate(q,sl,tl){
+ try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl='+sl+'&tl='+tl+'&q='+encodeURIComponent(q));if(r.ok){const j=await r.json();const o=(j&&j[0]||[]).map(x=>x&&x[0]||'').join('').trim();if(o)return o}}catch(e){}
+ try{const r=await fetch('https://api.mymemory.translated.net/get?langpair='+sl+'|'+tl+'&q='+encodeURIComponent(q));const j=await r.json();const o=j&&j.responseData&&j.responseData.translatedText;if(o&&!/MYMEMORY|QUERY LENGTH/i.test(o))return String(o).trim()}catch(e){}
+ return null}
+const splitSegs=t=>t.split(/[.,!?\n।؛،|]+|\s+(?:and then|and|then|also|और|फिर|तथा|र|अनि|अनी|اور|پھر|এবং|তারপর|আর)\s+/i).map(x=>x.trim()).filter(x=>x.length>1);
+function applyLang(){const L=LANGS.find(l=>l.c===micLang)||LANGS[0];window.__micLang=L.sr;
+ $('#langs').innerHTML=LANGS.map(l=>`<button type="button" class="qb${l.c===micLang?' on':''}" data-lang="${l.c}" style="--c:${l.c===micLang?'var(--acc)':'var(--line)'}">${l.n}</button>`).join('');
+ $('#langs').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{micLang=b.dataset.lang;try{localStorage.setItem('micLang',micLang)}catch(e){}applyLang()});
+ const v=document.querySelector('.voice');v.querySelector('h2').textContent=T('title');$('#txt').placeholder=T('ph');$('#txt').dir=L.dir;$('#analyze').textContent=T('analyze');
+ renderDrafts()}
+
 /* ---------- keyword classifier (Arabic, Saudi dialect) ---------- */
 const AR='٠١٢٣٤٥٦٧٨٩';const toEn=x=>x.replace(/[٠-٩]/g,d=>AR.indexOf(d));
 const WN={'واحد':1,'وحدة':1,'وحده':1,'اثنين':2,'ثنتين':2,'اثنان':2,'ثلاث':3,'ثلاثة':3,'ثلاثه':3,'اربع':4,'أربع':4,'اربعة':4,'أربعة':4,'خمس':5,'خمسة':5,'ست':6,'ستة':6,'سبع':7,'سبعة':7,'ثمان':8,'ثمانية':8,'تسع':9,'تسعة':9,'عشر':10,'عشرة':10,'مية':100,'ميه':100,'مئة':100,'ميتين':200,'مئتين':200,'الف':1000,'ألف':1000,'فرخين':2,'فروخين':2,'بيضتين':2,'بيضين':2};
@@ -401,18 +432,18 @@ function classify(text){const items=[],ups=[];
   if(/^(?:خلصنا|انتهينا|تم|خلص|انتهى|انجزنا)/.test(n)){const w=n.split(/\s+/).filter(x=>x.length>2).slice(1);
    const hit=open.map(e=>({e,sc:w.filter(x=>norm(e.text).includes(x)).length})).sort((a,b)=>b.sc-a.sc)[0];
    if(hit&&hit.sc>=1){ups.push({id:hit.e.id,text:hit.e.text,status:'done',note:'',on:true});continue}}
-  if(/(?:^|\s)و?(?:نفق|نفقت|نافق|ميت|ميته|مات|ماتت|ماتو|ماتوا)(?=\s|$)|فاسد|خربان/.test(n)){sec='dead';
-   const bad=numNear(p,/بيض/);const mo=numNear(p,/(?:امهات|ام)(?=\s|$)/);let ch=numNear(p,/(?:فرخ|فروخ|فراخ|فرخه)/);
+  if(/(?:^|\s)و?(?:نفق|نفقت|نافق|نفوق|ميت|ميته|ميتين?ه?|مات|ماتت|ماتو|ماتوا|نفقوا|توفي|هلك|هلكت)(?=\s|$)|فاسد|خربان|تالف/.test(n)&&!/(?:^|\s)ميتين(?:\s|$)/.test(n)){sec='dead';
+   const bad=numNear(p,/بيض/);const mo=numNear(p,/(?:امهات|ام)(?=\s|$)/);let ch=numNear(p,/(?:فرخ|فروخ|فراخ|فرخه|كتكوت|كتاكيت|صوص|صيصان|طيور|طير|حمام)/);
    if(/فاسد|خربان/.test(n)&&bad)counts.badEgg=bad;if(mo)counts.deadMother=mo;else if(/(?:^|\s)و?امين(?:\s|$)/.test(n))counts.deadMother=2;else if(/(?:^|\s)و?ام(?:\s|$)/.test(n))counts.deadMother=1;
    if(ch)counts.deadChick=ch;if(!Object.keys(counts).length){const f=firstNum(p);if(f)(/بيض/.test(n)?counts.badEgg=f:counts.deadChick=f)}}
-  else if(/فقاس|مفقس/.test(n)){sec='hatch';const e=numNear(p,/بيض/);const h=numNear(p,/(?:فرخ|فروخ|فراخ)/);
+  else if(/فقاس|مفقس|حاضن|تفقيس|فقس/.test(n)&&!/تسويق|للبيع|بيع/.test(n)){sec='hatch';const e=numNear(p,/بيض/);const h=numNear(p,/(?:فرخ|فروخ|فراخ|كتكوت|كتاكيت|صيصان)/);
    if(/دخل|حطينا|ادخلنا/.test(n)&&e)counts.eggsIn=e;if(/طلع|فقس|خرج|طلعت/.test(n)&&h)counts.hatched=h;
    if(!counts.eggsIn&&!counts.hatched){const f=firstNum(p);if(f)(/بيض/.test(n)?counts.eggsIn=f:counts.hatched=f)}}
-  else if(/تسويق|للسوق|بعنا|بيع|جاهز/.test(n)&&/فرخ|فروخ|فراخ|حمام|طير/.test(n)){sec='prod';const f=numNear(p,/(?:فرخ|فروخ|فراخ|حمام|طير)/)||firstNum(p);if(f)counts.market=f}
-  else if(/المهندس|مهندس/.test(n)&&/(?:يسوي|يركب|يصلح|يتابع|يجهز|عليه|مطلوب|نبي|نبيه|خل|يفرز|يشيك)/.test(n)){sec='task';status='plan';due=dueOf(p)}
-  else if(/نحتاج|نبي نشتري|محتاجين|ناقص|احتياج|يحتاج|لازم نشتري|نبغى/.test(n)){sec='need';status='plan'}
-  else if(/نظف|تنظيف|عقم|تعقيم|غسل|رش|كنس/.test(n))sec='clean';
-  else if(/صلح|صيان|عطل|خراب|تصليح|بدل|غيرنا|فحص/.test(n))sec='maint';
+  else if(/تسويق|للسوق|بعنا|بيع|جاهز|للبيع/.test(n)&&/فرخ|فروخ|فراخ|حمام|طير|كتكوت|كتاكيت|صيصان/.test(n)){sec='prod';const f=numNear(p,/(?:فرخ|فروخ|فراخ|حمام|طير)/)||firstNum(p);if(f)counts.market=f}
+  else if(/المهندس|مهندس/.test(n)&&/(?:يسوي|يركب|يصلح|يتابع|يجهز|عليه|مطلوب|نبي|نبيه|خل|يفرز|يشيك|يجب|يرجي|يقوم|ان يقوم|ليقوم)/.test(n)){sec='task';status='plan';due=dueOf(p)}
+  else if(/نحتاج|نبي نشتري|محتاجين|ناقص|احتياج|يحتاج|لازم نشتري|نبغى|بحاجه|نحن بحاجه|مطلوب شراء|نقص/.test(n)){sec='need';status='plan'}
+  else if(/نظف|تنظيف|عقم|تعقيم|غسل|رش|كنس|تطهير|طهرنا/.test(n))sec='clean';
+  else if(/صلح|صيان|عطل|خراب|تصليح|بدل|غيرنا|فحص|اصلاح|استبدال/.test(n))sec='maint';
   else if(/عقد|فاتور|زيار|موافق|خطاب|مراسل|مستند|ايصال|شهاده/.test(n))sec='recs';
   else if(/تطوير|نطور|تحسين|نخطط|مستقبل|توسع/.test(n)){sec='dev';status='plan'}
   else if(/بناء|انشاء|تركيب|ركبنا|صب|مقاول|ترميم|بنينا/.test(n))sec='proj';
@@ -424,7 +455,13 @@ function classify(text){const items=[],ups=[];
  return{items,updates:ups}}
 async function analyze(){const t=$('#txt').value.trim();if(!t){$('#txt').focus();return}
  const btn=$('#analyze');
- if(!sample){const r=classify(t);drafts.push(...r.items);updates.push(...r.updates);renderDrafts();$('#txt').value='';return}
+ if(!sample){const lg=detectLang(t,micLang);
+  if(lg==='ar'){const r=classify(t);drafts.push(...r.items);updates.push(...r.updates);renderDrafts();$('#txt').value='';return}
+  const btn=$('#analyze');btn.disabled=true;$('#partial').textContent=T('translating');
+  const segs=splitSegs(t);const tr=await Promise.all(segs.map(x=>translate(x,lg,'ar')));let bad=0;
+  segs.forEach((x,i)=>{if(!tr[i]){bad++;drafts.push({...blank(x),orig:x,lang:lg,note:'لم تُترجم آلياً'});return}
+   const r=classify(tr[i]);r.items.forEach(it=>{it.orig=x;it.lang=lg;drafts.push(it)});updates.push(...r.updates)});
+  btn.disabled=false;$('#partial').textContent=bad?T('tfail'):'';renderDrafts();$('#txt').value='';return}
  btn.disabled=true;btn.textContent='جاري الترتيب…';
  const open=entries.filter(isOpen).slice(0,60).map(e=>({id:e.id,text:e.text,status:e.status}));
  const prompt=`أنت مساعد يرتب سجل الأعمال اليومي لمزرعة حمام البستان. النص التالي منطوق أو مكتوب بالعامية السعودية.
@@ -497,7 +534,7 @@ const waTask=e=>'https://wa.me/'+engPhone()+'?text='+encodeURIComponent(`مهم�
 function itemHTML(e,quick){const s=SEC[e.sec]||SEC.other;const cn=(CNT[e.sec]||[]).filter(([k])=>num(e.counts?.[k])).map(([k,n])=>`${n}: ${num(e.counts[k])}`).join(' · ');
  const carried=isOpen(e)&&e.date<addD(today(),-6);
  return `<div class="item" style="--c:${s.c}"><span class="dot"></span><div><div>${esc(e.text)}${cn?` <b>${esc(cn)}</b>`:''}</div>
- <div class="meta"><span>${s.n}</span>${NUMSEC.includes(e.sec)?'':`<span class="tag ${e.status}">${stLbl(e)}</span>`}${carried?'<span class="tag late">مرحّل</span>':''}${e.due?`<span class="tag${e.status!=='done'&&e.due<today()?' late':''}">الموعد ${fmtS(e.due)}</span>`:''}${e.place?`<span>${esc(e.place)}</span>`:''}<span>${esc(nameOf(e))}</span>${quick?`<span>${fmtS(e.date)}</span>`:''}${e.note?`<span>ملاحظة: ${esc(e.note)}</span>`:''}</div>${phThumbs(e.id)}</div>
+ <div class="meta"><span>${s.n}</span>${NUMSEC.includes(e.sec)?'':`<span class="tag ${e.status}">${stLbl(e)}</span>`}${carried?'<span class="tag late">مرحّل</span>':''}${e.due?`<span class="tag${e.status!=='done'&&e.due<today()?' late':''}">الموعد ${fmtS(e.due)}</span>`:''}${e.place?`<span>${esc(e.place)}</span>`:''}<span>${esc(nameOf(e))}</span>${quick?`<span>${fmtS(e.date)}</span>`:''}${e.note?`<span>ملاحظة: ${esc(e.note)}</span>`:''}${e.orig&&LNAME[e.lang]?`<span title="${esc(e.orig)}">مترجم من ${LNAME[e.lang]}</span>`:''}</div>${phThumbs(e.id)}</div>
  <div class="acts">${e.sec==='task'&&e.status!=='done'?`<a class="btn sm ghost" style="text-decoration:none;color:#128c4a" target="_blank" rel="noopener" href="${esc(waTask(e))}">واتساب</a>`:''}${quick?`<button class="btn sm" data-ok="${esc(e.id)}">تم</button>`:''}<button class="btn sm ghost" type="button" data-cp="${esc(e.id)}">تصوير</button>${isOwner?`<button class="btn sm ghost" data-ed="${esc(e.id)}">تعديل</button><button class="btn sm ghost" data-rm="${esc(e.id)}">حذف</button>`:''}</div></div>`}
 function bindItems(root){
  root.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const id=b.dataset.cp;openCam(sh=>sh.forEach(x=>savePhoto(id,x)))});
@@ -681,6 +718,7 @@ $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f||!col)return;cons
    if(id)await col.doc('old_'+id).set(rec);else await col.add(rec);n++}
   m.textContent=`تم استيراد ${n} إدخالاً.`}catch(x){m.textContent='تعذّر الاستيراد: تأكد أن الملف هو backup-entries.json.'}ev.target.value=''};
 $('#out').onclick=async()=>{const x=await window.__fb;x&&x.signOut();location.reload()};
+applyLang();
 function renderAll(){renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden)renderReport(null)}
 show();renderAll();
 
@@ -689,10 +727,10 @@ claude.use('dictation').then(d=>{$('#vStat').textContent=d?'الإدخال ال�
  d.onPartial(({text})=>{if(text)gotText=true;$('#partial').textContent=text});
  d.onFinal(({text})=>{gotText=true;const t=$('#txt');t.value=(t.value?t.value.trimEnd()+' ':'')+text;$('#partial').textContent=''});
  d.onState(({state,reason})=>{live=state==='listening';
-  if(live){gotText=false;$('#partial').textContent='أسمعك… تكلم، واضغط الدائرة مرة أخرى عند الانتهاء.'}
+  if(live){gotText=false;$('#partial').textContent=T('listen')}
   else if(state==='idle'&&started&&!gotText&&!$('#partial').textContent.startsWith('أُغلقت'))$('#partial').textContent=reason==='hidden'?'توقف التسجيل لأن الصفحة لم تعد ظاهرة. اضغط الدائرة مرة أخرى.':
    (reason==='no-speech'?'لم يُلتقط كلام. اضغط الدائرة وتكلم بوضوح.':reason==='network'?'التعرف على الصوت يحتاج اتصالاً بالإنترنت.':'توقف الميكروفون دون أن يلتقط كلاماً. تأكد أن جهازك يسمح للمتصفح باستخدام الميكروفون')+': في ويندوز من الإعدادات ← الخصوصية والأمان ← الميكروفون، وفي الماك من إعدادات النظام ← الخصوصية والأمان ← الميكروفون. أو استخدم إملاء الجهاز (ويندوز: Win + H، الماك: Fn مرتين). (رمز للمتابعة: '+(reason||state||'بدون')+')';
-  else if($('#partial').textContent.startsWith('أسمعك'))$('#partial').textContent='';mic.classList.toggle('live',live);mic.setAttribute('aria-label',live?'إيقاف التسجيل':'ابدأ التسجيل الصوتي')})});
+  else if($('#partial').textContent.startsWith(T('listen').slice(0,5)))$('#partial').textContent='';mic.classList.toggle('live',live);mic.setAttribute('aria-label',live?'إيقاف التسجيل':'ابدأ التسجيل الصوتي')})});
 claude.use('user').then(async u=>{U=u;if(!u){$('#whoName').textContent='غير معروف';userKnown=true;isOwner=false;return}
  const m=await u.me();myId=m.id;myName=m.name;isOwner=!!m.isOwner;userKnown=true;initUsers();show();startData();
  $('#whoName').textContent=m.name||'أنت';const av=$('#whoAv');if(m.avatarUrl){av.src=m.avatarUrl;av.hidden=false}
