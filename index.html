@@ -419,16 +419,33 @@ const AR='٠١٢٣٤٥٦٧٨٩';const toEn=x=>x.replace(/[٠-٩]/g,d=>AR.indexOf
 const WN={'واحد':1,'وحدة':1,'وحده':1,'اثنين':2,'ثنتين':2,'اثنان':2,'ثلاث':3,'ثلاثة':3,'ثلاثه':3,'اربع':4,'أربع':4,'اربعة':4,'أربعة':4,'خمس':5,'خمسة':5,'ست':6,'ستة':6,'سبع':7,'سبعة':7,'ثمان':8,'ثمانية':8,'تسع':9,'تسعة':9,'عشر':10,'عشرة':10,'مية':100,'ميه':100,'مئة':100,'ميتين':200,'مئتين':200,'الف':1000,'ألف':1000,'فرخين':2,'فروخين':2,'بيضتين':2,'بيضين':2};
 const norm=x=>toEn(x).replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
 const has=(t,re)=>re.test(norm(t));
-const firstNum=t=>{const m=toEn(t).match(/\d+/);if(m)return+m[0];for(const w of norm(t).split(/\s+/))if(WN[w]||WN[w.replace(/^و/,'')])return WN[w]||WN[w.replace(/^و/,'')];return 0};
+const WNN=Object.fromEntries(Object.entries(WN).map(([k,v])=>[norm(k),v]));const wnum=w=>WNN[w]||WNN[w.replace(/^و/,'')]||0;
+const firstNum=t=>{const m=toEn(t).match(/\d+/);if(m)return+m[0];for(const w of norm(t).split(/\s+/))if(wnum(w))return wnum(w);return 0};
 const numNear=(t,re)=>{const n=norm(t);const m=n.match(new RegExp('(\\d+)\\s*(?:\\S+\\s+)?'+re.source))||n.match(new RegExp(re.source+'\\S*\\s*(\\d+)'));if(m)return+m[1];
- const m2=n.match(new RegExp(re.source+'\\S*\\s+(\\S+)'));if(m2&&(WN[m2[1]]))return WN[m2[1]];const m3=n.match(new RegExp('(\\S+)\\s+'+re.source));if(m3&&WN[m3[1].replace(/^و/,'')])return WN[m3[1].replace(/^و/,'')];return 0};
+ const m2=n.match(new RegExp(re.source+'\\S*\\s+(\\S+)'));if(m2&&wnum(m2[1]))return wnum(m2[1]);const m3=n.match(new RegExp('(\\S+)\\s+'+re.source));if(m3&&wnum(m3[1]))return wnum(m3[1]);return 0};
 const DAYS={'الاحد':0,'الاثنين':1,'الثلاثاء':2,'الاربعاء':3,'الخميس':4,'الجمعه':5,'السبت':6};
 function dueOf(t){const n=norm(t);if(/بكره|بكرا|غدا/.test(n))return addD(today(),1);for(const[k,v]of Object.entries(DAYS))if(n.includes(k)){const d=new Date();let diff=(v-d.getDay()+7)%7||7;return addD(today(),diff)}return ''}
+const STARTW=/^و?(?:نظافه|نظفنا|نظفت|تنظيف|تعقيم|عقمنا|صيانه|صيانة|صلحنا|صلحت|تصليح|اصلاح|نافق|النافق|نفق|نفقت|نفوق|مات|ماتت|ماتو|ماتوا|انتاج|الانتاج|تسويق|احتياج|نحتاج|محتاجين|نبي|نبغى|مطلوب|مهمه|المهندس|عقد|فاتوره|زياره|تركيب|ركبنا|بناء|خلصنا|انتهينا)$/;
+const COUNTN=/^و?(?:جوز|زوج|ازواج|فرخ|فراخ|فروخ|فرخه|بيض|بيضه|بيضات|حبه|كيس|اكياس|طير|طيور|حمام|كتكوت|كتاكيت|ام|امهات|كرتون)$/;
+const isNumTok=w=>/^و?\d+$/.test(toEn(w))||!!wnum(w);
+function splitSpoken(part){const tk=part.split(/\s+/).filter(Boolean);if(tk.length<5)return[part];const out=[];let cur=[];
+ for(let i=0;i<tk.length;i++){const w=norm(tk[i]),prev=i?norm(tk[i-1]):'';
+  const verbWe=w.length>=5&&/نا$/.test(w)&&!/^(?:عندنا|لدينا|عليها|علينا|معنا|هنا|احنا|نحنا)$/.test(w);
+  const start=STARTW.test(w)||verbWe;
+  const numStart=isNumTok(tk[i])&&i+1<tk.length&&COUNTN.test(norm(tk[i+1]))&&prev!=='و'&&!/^و\d/.test(toEn(tk[i]))&&!/عنبر|رقم/.test(prev)&&!/^و?(?:نافق|النافق|نفق|نفقت|نفوق|مات|ماتت|ماتو|ماتوا|نحتاج|محتاجين|نبي|نبغى|مطلوب|نظافه|صيانه)$/.test(prev)&&!(prev.length>=5&&/نا$/.test(prev));
+  const trig=x=>{const v=norm(x);return STARTW.test(v)||(v.length>=5&&/نا$/.test(v))||/فقاس|تسويق|للتسويق/.test(v)};
+  const TN=/^و?(?:المهندس|للمهندس|نبي|نبغى|نحتاج|محتاجين|مطلوب|مهمه|احتياج|يجب)$/;
+  const inTask=cur.some(x=>TN.test(norm(x)));const softStart=start&&!verbWe&&!TN.test(w)&&!numStart&&!/^و?(?:نافق|النافق|نفق|نفقت|نفوق|مات|ماتت|ماتو|ماتوا|تسويق|انتاج)$/.test(w);
+  if((start||numStart)&&cur.length&&cur.some(trig)&&!(inTask&&softStart)){const last=cur.map(norm);
+   const glue=cur.length===1||(start&&cur.length===2&&isNumTok(cur[0])&&COUNTN.test(last[1]));
+   if(!glue){out.push(cur.join(' '));cur=[]}}
+  cur.push(tk[i])}
+ if(cur.length)out.push(cur.join(' '));return out.filter(x=>x.trim().length>1)}
 function classify(text){const items=[],ups=[];
- const parts=text.split(/[،,.\n؛]+|\s+(?:وبعدين|بعدين|ثم|وكمان|كمان|وايضا|وأيضا)\s+/).map(x=>x.trim()).filter(x=>x.length>1);
+ const parts=text.split(/[،,.\n؛]+|\s+(?:وبعدين|بعدين|ثم|وكمان|كمان|وايضا|وأيضا)\s+/).map(x=>x.trim()).filter(x=>x.length>1).flatMap(splitSpoken);
  const open=entries.filter(isOpen);
  for(const p of parts){const n=norm(p);let sec='other',status='done',counts={},due='';
-  const place=(n.match(/عنبر\s*(?:رقم\s*)?(\d+)/)||[])[1];
+  const pm=n.match(/عنبر\s*(?:رقم\s*)?(\d+|\S+)/);const place=pm?(/^\d+$/.test(pm[1])?pm[1]:(wnum(pm[1])||'')):'';
   if(/^(?:خلصنا|انتهينا|تم|خلص|انتهى|انجزنا)/.test(n)){const w=n.split(/\s+/).filter(x=>x.length>2).slice(1);
    const hit=open.map(e=>({e,sc:w.filter(x=>norm(e.text).includes(x)).length})).sort((a,b)=>b.sc-a.sc)[0];
    if(hit&&hit.sc>=1){ups.push({id:hit.e.id,text:hit.e.text,status:'done',note:'',on:true});continue}}
@@ -438,11 +455,11 @@ function classify(text){const items=[],ups=[];
    if(ch)counts.deadChick=ch;if(!Object.keys(counts).length){const f=firstNum(p);if(f)(/بيض/.test(n)?counts.badEgg=f:counts.deadChick=f)}}
   else if(/فقاس|مفقس|حاضن|تفقيس|فقس/.test(n)&&!/تسويق|للبيع|بيع/.test(n)){sec='hatch';const e=numNear(p,/بيض/);const h=numNear(p,/(?:فرخ|فروخ|فراخ|كتكوت|كتاكيت|صيصان)/);
    if(/دخل|حطينا|ادخلنا/.test(n)&&e)counts.eggsIn=e;if(/طلع|فقس|خرج|طلعت/.test(n)&&h)counts.hatched=h;
-   if(!counts.eggsIn&&!counts.hatched){const f=firstNum(p);if(f)(/بيض/.test(n)?counts.eggsIn=f:counts.hatched=f)}}
-  else if(/تسويق|للسوق|بعنا|بيع|جاهز|للبيع/.test(n)&&/فرخ|فروخ|فراخ|حمام|طير|كتكوت|كتاكيت|صيصان/.test(n)){sec='prod';const f=numNear(p,/(?:فرخ|فروخ|فراخ|حمام|طير)/)||firstNum(p);if(f)counts.market=f}
+   if(!counts.eggsIn&&!counts.hatched){const f=firstNum(p);if(f)((/بيض/.test(n)&&!/طلع|خرج|فقس/.test(n))?counts.eggsIn=f:counts.hatched=f)}}
+  else if(/تسويق|للسوق|بعنا|بيع|جاهز|للبيع/.test(n)&&/فرخ|فروخ|فراخ|حمام|طير|كتكوت|كتاكيت|صيصان|جوز|زوج/.test(n)){sec='prod';const f=numNear(p,/(?:فرخ|فروخ|فراخ|حمام|طير|جوز|زوج)/)||firstNum(p);if(f)counts.market=f}
   else if(/المهندس|مهندس/.test(n)&&/(?:يسوي|يركب|يصلح|يتابع|يجهز|عليه|مطلوب|نبي|نبيه|خل|يفرز|يشيك|يجب|يرجي|يقوم|ان يقوم|ليقوم)/.test(n)){sec='task';status='plan';due=dueOf(p)}
   else if(/نحتاج|نبي نشتري|محتاجين|ناقص|احتياج|يحتاج|لازم نشتري|نبغى|بحاجه|نحن بحاجه|مطلوب شراء|نقص/.test(n)){sec='need';status='plan'}
-  else if(/نظف|تنظيف|عقم|تعقيم|غسل|رش|كنس|تطهير|طهرنا/.test(n))sec='clean';
+  else if(/نظف|نظاف|تنظيف|عقم|تعقيم|غسل|رش|كنس|تطهير|طهرنا/.test(n))sec='clean';
   else if(/صلح|صيان|عطل|خراب|تصليح|بدل|غيرنا|فحص|اصلاح|استبدال/.test(n))sec='maint';
   else if(/عقد|فاتور|زيار|موافق|خطاب|مراسل|مستند|ايصال|شهاده/.test(n))sec='recs';
   else if(/تطوير|نطور|تحسين|نخطط|مستقبل|توسع/.test(n)){sec='dev';status='plan'}
