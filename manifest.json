@@ -1,0 +1,12 @@
+{
+  "name": "سجل الأعمال التشغيلية — حمام البستان",
+  "short_name": "سجل التشغيل",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f2f5ef",
+  "theme_color": "#3a8a34",
+  "icons": [{"src": "logo.png", "sizes": "357x286", "type": "image/png", "purpose": "any"}]
+}
