@@ -110,7 +110,7 @@ label.w{grid-column:1/-1}
 <header>
  <div class="hin">
   <img class="logo" src="logo.png" alt="شعار حمام البستان">
-  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٢ ديسمبر (٣)</small></p></div>
+  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٥ ديسمبر</small></p></div>
   <div class="who"><img id="whoAv" alt="" style="width:32px;height:32px;border-radius:50%" hidden><span>المسجِّل: <b id="whoName" style="color:var(--ink)">…</b></span><button class="btn sm ghost" id="out" type="button">خروج</button></div>
  </div>
  <nav><a href="#today" data-v="today">إدخال اليوم</a><a href="#log" data-v="log">السجل</a><a href="#report" data-v="report">التقرير الأسبوعي</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمون</a></nav>
@@ -201,7 +201,7 @@ label.w{grid-column:1/-1}
     <a class="btn" id="wa" href="https://wa.me/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;border-color:#25d366">إرسال بالواتساب</a>
    </div>
    <div id="repMsg" class="banner" style="margin-top:10px" hidden></div>
-   <p class="hint" style="margin:8px 0 0">يتحدّث الملخص تلقائياً بعد كل حفظ. يفتح على الأسبوع الحالي (من السبت إلى الجمعة)، ولتقرير الأسبوع الماضي اضغط «السابق». يمكنك تعديل الملخص والملاحظات بالضغط عليها قبل التنزيل.</p>
+   <p class="hint" style="margin:8px 0 0">يتحدّث الملخص تلقائياً بعد كل حفظ. الأسبوع من السبت إلى الجمعة، ويوم السبت يفتح على الأسبوع المنتهي. استخدم «السابق» و«التالي» للتنقل. يمكنك تعديل الملخص والملاحظات بالضغط عليها قبل التنزيل.</p>
   </div>
   <div id="rep"></div>
  </section>
@@ -624,13 +624,13 @@ function renderLog(){const sel=$('#fBy'),cur=sel.value,ns=[...new Set(entries.ma
  $('#list').innerHTML=html||'<div class="empty">لا توجد إدخالات بعد. ابدأ من «إدخال اليوم».</div>';bindItems($('#list'))}
 
 /* ---------- report ---------- */
-let wEnd=(()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7)+6);return iso(d)})();
+let wEnd=(()=>{const d=new Date();const sat=d.getDay()===6;d.setDate(d.getDate()-((d.getDay()+1)%7)+6-(sat?7:0));return iso(d)})();
 let mode='w';const mStart=d=>d.slice(0,8)+'01';
 const mEnd=d=>{const x=new Date(d.slice(0,8)+'01T12:00:00');x.setMonth(x.getMonth()+1);x.setDate(0);return iso(x)};
 const wStart=()=>mode==='m'?mStart(wEnd):addD(wEnd,-6);
 const prevRange=()=>mode==='m'?[mStart(addD(wStart(),-1)),addD(wStart(),-1)]:[addD(wStart(),-7),addD(wStart(),-1)];
 const PL=()=>mode==='m'?{t:'الشهري',p:'الشهر',pp:'الشهر السابق',cur:'هذا الشهر',next:'للشهر القادم'}:{t:'الأسبوعي',p:'الأسبوع',pp:'الأسبوع السابق',cur:'هذا الأسبوع',next:'للأسبوع القادم'};
-function setMode(m){mode=m;wEnd=m==='m'?mEnd(today()):curEnd();$('#mW').classList.toggle('pri',m==='w');$('#mM').classList.toggle('pri',m==='m');lbl();renderReport(null)}
+function setMode(m){mode=m;wEnd=m==='m'?mEnd(today()):(new Date().getDay()===6?addD(curEnd(),-7):curEnd());$('#mW').classList.toggle('pri',m==='w');$('#mM').classList.toggle('pri',m==='m');lbl();renderReport(null)}
 $('#mW').onclick=()=>setMode('w');$('#mM').onclick=()=>setMode('m');
 function lbl(){$('#wLbl').textContent=mode==='m'?new Date(wEnd+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{month:'long',year:'numeric'}):`${fmtS(wStart())} – ${fmtS(wEnd)}`}
 $('#wPrev').onclick=()=>{wEnd=mode==='m'?mEnd(addD(mStart(wEnd),-1)):addD(wEnd,-7);lbl();renderReport(null)};
