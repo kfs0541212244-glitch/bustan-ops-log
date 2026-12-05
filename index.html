@@ -110,7 +110,7 @@ label.w{grid-column:1/-1}
 <header>
  <div class="hin">
   <img class="logo" src="logo.png" alt="شعار حمام البستان">
-  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٥ ديسمبر</small></p></div>
+  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٥ ديسمبر (٢)</small></p></div>
   <div class="who"><img id="whoAv" alt="" style="width:32px;height:32px;border-radius:50%" hidden><span>المسجِّل: <b id="whoName" style="color:var(--ink)">…</b></span><button class="btn sm ghost" id="out" type="button">خروج</button></div>
  </div>
  <nav><a href="#today" data-v="today">إدخال اليوم</a><a href="#log" data-v="log">السجل</a><a href="#report" data-v="report">التقرير الأسبوعي</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمون</a></nav>
@@ -239,7 +239,12 @@ onAuthStateChanged(auth,u=>{if(!u){document.getElementById('login').hidden=false
    o[id]={id,name:memberNames[id]||(id===u.uid?(u.displayName||''):''),avatarUrl:id===u.uid?(u.photoURL||''):''}}return o}};
  window.__fbx={fs,collection,doc,addDoc,deleteDoc,onSnapshot,query,where,getDocs};
  ready({db:DB,user:USER,signOut:()=>signOut(auth)})});
-document.getElementById('gIn').onclick=async()=>{const pv=new GoogleAuthProvider();try{await signInWithPopup(auth,pv)}catch(e){if(String(e.code).includes('popup'))signInWithRedirect(auth,pv);else lm.textContent='تعذّر الدخول، حاول مرة أخرى.'}};
+document.getElementById('gIn').onclick=async()=>{const pv=new GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});lm.textContent='';
+ try{await signInWithPopup(auth,pv)}catch(e){const c=String(e&&e.code||'');
+  lm.textContent=c.includes('popup-blocked')?'المتصفح منع نافذة الدخول. اسمح بالنوافذ المنبثقة لهذا الموقع ثم اضغط الزر مرة أخرى.':
+   c.includes('popup-closed')||c.includes('cancelled-popup')?'أُغلقت نافذة الدخول قبل الإكمال. اضغط الزر مرة أخرى واختر حسابك.':
+   c.includes('unauthorized-domain')?'هذا الرابط غير مسموح في إعدادات Firebase.':
+   c.includes('network')?'لا يوجد اتصال بالإنترنت.':'تعذّر الدخول. افتح الرابط في Safari أو Chrome مباشرة (وليس من داخل تطبيق آخر) ثم حاول مرة أخرى.'}};
 window.__fb=readyP;}
 </script>
 <script>
