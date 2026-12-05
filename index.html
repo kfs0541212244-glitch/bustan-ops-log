@@ -110,9 +110,10 @@ label.w{grid-column:1/-1}
 <header>
  <div class="hin">
   <img class="logo" src="logo.png" alt="شعار حمام البستان">
-  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٥ ديسمبر (٣)</small></p></div>
+  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٥ ديسمبر (٤)</small></p></div>
   <div class="who"><img id="whoAv" alt="" style="width:32px;height:32px;border-radius:50%" hidden><span>المسجِّل: <b id="whoName" style="color:var(--ink)">…</b></span><button class="btn sm ghost" id="out" type="button">خروج</button></div>
  </div>
+ <div id="diag" style="max-width:1000px;margin:auto;padding:4px 16px;font-size:12px;color:var(--muted)"></div>
  <nav><a href="#today" data-v="today">إدخال اليوم</a><a href="#log" data-v="log">السجل</a><a href="#report" data-v="report">التقرير الأسبوعي</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمون</a></nav>
 </header>
 <main>
@@ -238,7 +239,7 @@ onAuthStateChanged(auth,u=>{if(!u){document.getElementById('login').hidden=false
   profiles:async ids=>{const o={};for(const id of [].concat(ids)){if(!(id in memberNames)){memberNames[id]='';getDoc(doc(fs,'members',id)).then(g=>{if(g.exists())memberNames[id]=String(g.data().name||'')}).catch(()=>{})}
    o[id]={id,name:memberNames[id]||(id===u.uid?(u.displayName||''):''),avatarUrl:id===u.uid?(u.photoURL||''):''}}return o}};
  window.__fbx={fs,collection,doc,addDoc,deleteDoc,onSnapshot,query,where,getDocs};
- ready({db:DB,user:USER,signOut:()=>signOut(auth)})});
+ ready({db:DB,user:USER,email:u.email||'',signOut:()=>signOut(auth)})});
 document.getElementById('gIn').onclick=async()=>{const pv=new GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});lm.textContent='';
  try{await signInWithPopup(auth,pv)}catch(e){const c=String(e&&e.code||'');
   lm.textContent=c.includes('popup-blocked')?'المتصفح منع نافذة الدخول. اسمح بالنوافذ المنبثقة لهذا الموقع ثم اضغط الزر مرة أخرى.':
@@ -737,7 +738,7 @@ async function importList(list){let n=0;for(const e of list){if(!e||(!e.text&&!e
  const rec={sec:SEC[e.sec]?e.sec:'other',status:ST[e.status]?e.status:'done',text:String(e.text||''),place:String(e.place||''),note:String(e.note||''),due:String(e.due||''),
   counts:e.counts&&typeof e.counts==='object'?e.counts:{},date:String(e.date||today()),createdAt:Number(e.createdAt)||Date.now(),closedAt:e.closedAt||null,by:String(e.by||''),byId:myId};
  if(id)await col.doc('old_'+id).set(rec);else await col.add(rec);n++}return n}
-async function importLegacy(){try{const r=await fetch('legacy.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();const n=await importList(j.entries||[]);if(n)say(`نُقلت ${n} إدخالات من السجل السابق.`);setTimeout(()=>say(''),6000)}catch(e){}}
+async function importLegacy(){D.state='جاري نقل البيانات القديمة';diag();try{const r=await fetch('legacy.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();const n=await importList(j.entries||[]);if(n)say(`نُقلت ${n} إدخالات من السجل السابق.`);D.state='متصل';diag();setTimeout(()=>say(''),6000)}catch(e){D.err='النقل: '+String(e&&e.code||e&&e.message||e);diag();say('تعذّر نقل البيانات القديمة ('+D.err+').')}}
 $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f||!col)return;const m=$('#impMsg');m.textContent='جاري الاستيراد…';
  try{const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.entries;let n=0;
   for(const e of list){if(!e||!e.text&&!e.counts)continue;const id=String(e.legacyId||e.id||'').replace(/[^A-Za-z0-9_-]/g,'');
@@ -747,7 +748,9 @@ $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f||!col)return;cons
   m.textContent=`تم استيراد ${n} إدخالاً.`}catch(x){m.textContent='تعذّر الاستيراد: تأكد أن الملف هو backup-entries.json.'}ev.target.value=''};
 $('#out').onclick=async()=>{const x=await window.__fb;x&&x.signOut();location.reload()};
 applyLang();
-function renderAll(){renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden)renderReport(null)}
+const D={email:'',role:'',state:'جاري الاتصال…',err:''};
+function diag(){const el=$('#diag');if(!el)return;el.textContent=`الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length}`}
+function renderAll(){diag();renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden)renderReport(null)}
 show();renderAll();
 
 /* ---------- capabilities ---------- */
@@ -760,7 +763,7 @@ claude.use('dictation').then(d=>{$('#vStat').textContent=d?'الإدخال ال�
    (reason==='no-speech'?'لم يُلتقط كلام. اضغط الدائرة وتكلم بوضوح.':reason==='network'?'التعرف على الصوت يحتاج اتصالاً بالإنترنت.':'توقف الميكروفون دون أن يلتقط كلاماً. تأكد أن جهازك يسمح للمتصفح باستخدام الميكروفون')+': في ويندوز من الإعدادات ← الخصوصية والأمان ← الميكروفون، وفي الماك من إعدادات النظام ← الخصوصية والأمان ← الميكروفون. أو استخدم إملاء الجهاز (ويندوز: Win + H، الماك: Fn مرتين). (رمز للمتابعة: '+(reason||state||'بدون')+')';
   else if($('#partial').textContent.startsWith(T('listen').slice(0,5)))$('#partial').textContent='';mic.classList.toggle('live',live);mic.setAttribute('aria-label',live?'إيقاف التسجيل':'ابدأ التسجيل الصوتي')})});
 claude.use('user').then(async u=>{U=u;if(!u){$('#whoName').textContent='غير معروف';userKnown=true;isOwner=false;return}
- const m=await u.me();myId=m.id;myName=m.name;isOwner=!!m.isOwner;userKnown=true;initUsers();show();startData();
+ const m=await u.me();myId=m.id;myName=m.name;isOwner=!!m.isOwner;D.role=isOwner?'مسؤول':'مستخدم';try{D.email=(await window.__fb).email||''}catch(e){}diag();userKnown=true;initUsers();show();startData();
  $('#whoName').textContent=m.name||'أنت';const av=$('#whoAv');if(m.avatarUrl){av.src=m.avatarUrl;av.hidden=false}
  renderAll();resolveNames()});
 sample=null;
@@ -771,8 +774,8 @@ let dataOn=false;
 function startData(){if(dataOn||!col||!userKnown||gated())return;dataOn=true;photosSub();
  rcol.onSnapshot(sn=>{sn.docs.forEach(x=>{const v=x.data()||{};if(Array.isArray(v.summary))aiCache[x.id]={summary:v.summary.map(String),needs:(v.needs||[]).map(String)}});if(!$('[data-view=report]').hidden)renderReport(null)},()=>{});const tm=setTimeout(()=>say('تعذّر الوصول إلى البيانات حتى الآن…'),10000);
  col.onSnapshot(snap=>{if(!snap.metadata.fromCache){clearTimeout(tm);say('')}
-  entries=snap.docs.map(x=>{const v=x.data()||{};return{...v,id:x.id,sec:SEC[v.sec]?String(v.sec):'other',text:String(v.text??''),date:String(v.date??today()),by:String(v.by??''),status:ST[v.status]?String(v.status):'done',byId:v.byId?String(v.byId):null}});renderAll();if(isOwner&&!autoImp&&!snap.metadata.fromCache){autoImp=true;if(!entries.some(e=>String(e.id).startsWith('old_')))importLegacy()}resolveNames()},
-  err=>{clearTimeout(tm);dataOn=false;say('تعذّر الوصول إلى البيانات. أعد فتح الصفحة.')})}
+  D.state='متصل';D.err='';entries=snap.docs.map(x=>{const v=x.data()||{};return{...v,id:x.id,sec:SEC[v.sec]?String(v.sec):'other',text:String(v.text??''),date:String(v.date??today()),by:String(v.by??''),status:ST[v.status]?String(v.status):'done',byId:v.byId?String(v.byId):null}});renderAll();if(isOwner&&!autoImp&&!snap.metadata.fromCache){autoImp=true;if(!entries.some(e=>String(e.id).startsWith('old_')))importLegacy()}resolveNames()},
+  err=>{clearTimeout(tm);dataOn=false;D.state='فشل';D.err=String(err&&err.code||err&&err.message||err);diag();say('تعذّر الوصول إلى البيانات ('+D.err+').')})}
 }
 </script>
 </body>
