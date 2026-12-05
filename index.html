@@ -110,7 +110,7 @@ label.w{grid-column:1/-1}
 <header>
  <div class="hin">
   <img class="logo" src="logo.png" alt="شعار حمام البستان">
-  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٥ ديسمبر (٢)</small></p></div>
+  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٥ ديسمبر (٣)</small></p></div>
   <div class="who"><img id="whoAv" alt="" style="width:32px;height:32px;border-radius:50%" hidden><span>المسجِّل: <b id="whoName" style="color:var(--ink)">…</b></span><button class="btn sm ghost" id="out" type="button">خروج</button></div>
  </div>
  <nav><a href="#today" data-v="today">إدخال اليوم</a><a href="#log" data-v="log">السجل</a><a href="#report" data-v="report">التقرير الأسبوعي</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمون</a></nav>
@@ -732,6 +732,12 @@ mic.onclick=()=>{if(!dict){kbHint();return}
   else kbHint('تعذّر تشغيل الميكروفون. تأكد أن الميكروفون متصل وغير مستخدم في برنامج آخر، أو استخدم إملاء الجهاز (ويندوز: Win + H، الماك: Fn مرتين).')})};
 $('#analyze').onclick=analyze;$('#clear').onclick=()=>{$('#txt').value='';$('#partial').textContent=''};
 
+let autoImp=false;
+async function importList(list){let n=0;for(const e of list){if(!e||(!e.text&&!e.counts))continue;const id=String(e.legacyId||e.id||'').replace(/[^A-Za-z0-9_-]/g,'');
+ const rec={sec:SEC[e.sec]?e.sec:'other',status:ST[e.status]?e.status:'done',text:String(e.text||''),place:String(e.place||''),note:String(e.note||''),due:String(e.due||''),
+  counts:e.counts&&typeof e.counts==='object'?e.counts:{},date:String(e.date||today()),createdAt:Number(e.createdAt)||Date.now(),closedAt:e.closedAt||null,by:String(e.by||''),byId:myId};
+ if(id)await col.doc('old_'+id).set(rec);else await col.add(rec);n++}return n}
+async function importLegacy(){try{const r=await fetch('legacy.json',{cache:'no-store'});if(!r.ok)return;const j=await r.json();const n=await importList(j.entries||[]);if(n)say(`نُقلت ${n} إدخالات من السجل السابق.`);setTimeout(()=>say(''),6000)}catch(e){}}
 $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f||!col)return;const m=$('#impMsg');m.textContent='جاري الاستيراد…';
  try{const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.entries;let n=0;
   for(const e of list){if(!e||!e.text&&!e.counts)continue;const id=String(e.legacyId||e.id||'').replace(/[^A-Za-z0-9_-]/g,'');
@@ -765,7 +771,7 @@ let dataOn=false;
 function startData(){if(dataOn||!col||!userKnown||gated())return;dataOn=true;photosSub();
  rcol.onSnapshot(sn=>{sn.docs.forEach(x=>{const v=x.data()||{};if(Array.isArray(v.summary))aiCache[x.id]={summary:v.summary.map(String),needs:(v.needs||[]).map(String)}});if(!$('[data-view=report]').hidden)renderReport(null)},()=>{});const tm=setTimeout(()=>say('تعذّر الوصول إلى البيانات حتى الآن…'),10000);
  col.onSnapshot(snap=>{if(!snap.metadata.fromCache){clearTimeout(tm);say('')}
-  entries=snap.docs.map(x=>{const v=x.data()||{};return{...v,id:x.id,sec:SEC[v.sec]?String(v.sec):'other',text:String(v.text??''),date:String(v.date??today()),by:String(v.by??''),status:ST[v.status]?String(v.status):'done',byId:v.byId?String(v.byId):null}});renderAll();resolveNames()},
+  entries=snap.docs.map(x=>{const v=x.data()||{};return{...v,id:x.id,sec:SEC[v.sec]?String(v.sec):'other',text:String(v.text??''),date:String(v.date??today()),by:String(v.by??''),status:ST[v.status]?String(v.status):'done',byId:v.byId?String(v.byId):null}});renderAll();if(isOwner&&!autoImp&&!snap.metadata.fromCache){autoImp=true;if(!entries.some(e=>String(e.id).startsWith('old_')))importLegacy()}resolveNames()},
   err=>{clearTimeout(tm);dataOn=false;say('تعذّر الوصول إلى البيانات. أعد فتح الصفحة.')})}
 }
 </script>

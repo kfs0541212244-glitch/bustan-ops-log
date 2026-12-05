@@ -1,0 +1,153 @@
+{
+ "source": "سجل الأعمال التشغيلية (Claude)",
+ "exported": "2026-12-02",
+ "entries": [
+  {
+   "by": "خالد",
+   "closedAt": "2026-11-28",
+   "counts": {
+    "market": 150
+   },
+   "createdAt": 1795856849480,
+   "date": "2026-11-28",
+   "due": "",
+   "note": "",
+   "place": "السبلة",
+   "sec": "prod",
+   "status": "done",
+   "text": "إنتاج 150 فرخاً جاهزاً للتسويق من السبلة",
+   "legacyId": "z7xtxwsjto4xbtqi8cwg"
+  },
+  {
+   "by": "خالد",
+   "closedAt": "2026-11-28",
+   "counts": {
+    "eggsIn": 850,
+    "hatched": 200
+   },
+   "createdAt": 1795857115001,
+   "date": "2026-11-28",
+   "due": "",
+   "note": "ورد في النص أن 150 فرخًا دخلت من العنبر، والرقم يحتاج مراجعة.",
+   "place": "الفقاسة",
+   "sec": "hatch",
+   "status": "done",
+   "text": "خروج 200 فرخ من الفقاسة، مع دخول 850 بيضة إلى الفقاسة.",
+   "legacyId": "z1fwviflcv0kv3lbi26x"
+  },
+  {
+   "by": "خالد",
+   "closedAt": "2026-11-28",
+   "counts": {
+    "market": 150
+   },
+   "createdAt": 1795857115396,
+   "date": "2026-11-28",
+   "due": "",
+   "note": "",
+   "place": "",
+   "sec": "prod",
+   "status": "done",
+   "text": "خروج 150 فرخًا جاهزة للتسويق.",
+   "legacyId": "sclbkg3p3rf4gpv0zd3l"
+  },
+  {
+   "by": "خالد",
+   "closedAt": null,
+   "counts": {},
+   "createdAt": 1795857116556,
+   "date": "2026-11-28",
+   "due": "",
+   "note": "",
+   "place": "",
+   "sec": "other",
+   "status": "plan",
+   "text": "سفر أحد العمال.",
+   "legacyId": "wnawf1x9t27svgoopwu6"
+  },
+  {
+   "by": "خالد",
+   "closedAt": null,
+   "counts": {},
+   "createdAt": 1795939516975,
+   "date": "2026-11-29",
+   "due": "",
+   "note": "",
+   "place": "",
+   "sec": "dev",
+   "status": "plan",
+   "text": "التنسيق مع شركة طاقة شمسية لدراسة تخفيض تكلفة الفواتير",
+   "legacyId": "uwszkaotmtadadwf380g"
+  },
+  {
+   "by": "خالد",
+   "closedAt": "2026-11-29",
+   "counts": {},
+   "createdAt": 1795984369092,
+   "date": "2026-11-29",
+   "due": "",
+   "note": "",
+   "place": "",
+   "sec": "other",
+   "status": "done",
+   "text": "تم تكليف عاملين بدوام إضافي لفرز الحمام المنتج (المبيض) غير المخصص للمزرعة ونقله إلى الفقاسة.",
+   "legacyId": "9kgexbc3j5jzmlaqkbyy"
+  },
+  {
+   "by": "خالد",
+   "closedAt": null,
+   "counts": {},
+   "createdAt": 1795984428959,
+   "date": "2026-11-29",
+   "due": "",
+   "note": "المقترح: دوام إضافي بقيمة 300 ريال شهريًا لكل عامل؛ تم تصحيح الاسم من أيمن إلى أبو أمين.",
+   "place": "المشروع كاملًا",
+   "sec": "task",
+   "status": "plan",
+   "text": "تكليف المهندس بطرح دوام إضافي على عاملين موثوقين (المقترحان: أبو أمين وأنس) للعمل على فرز الحمام المنتج والبيض المفقس لكامل المشروع، بمقابل مقترح قدره 300 ريال شهريًا.",
+   "legacyId": "y5c7n5npqpmhmqu8rs4v"
+  },
+  {
+   "by": "Eslam (مهندس)",
+   "closedAt": "2026-11-30",
+   "counts": {},
+   "createdAt": 1796025386337,
+   "date": "2026-11-30",
+   "due": "",
+   "note": "",
+   "place": "العنابر",
+   "sec": "done",
+   "status": "done",
+   "text": "تعبئة سعف النخل وإدخاله إلى العنابر.",
+   "legacyId": "moc9k2aklweparvz3nm4"
+  },
+  {
+   "by": "Eslam (مهندس)",
+   "closedAt": "2026-11-30",
+   "counts": {},
+   "createdAt": 1796025386732,
+   "date": "2026-11-30",
+   "due": "",
+   "note": "",
+   "place": "العنبر 7 والعنبر 8 والعنبر 9",
+   "sec": "done",
+   "status": "done",
+   "text": "فرز التربية في العنبر 7 والعنبر 8 وتوزيعها على غرف العنبر 9.",
+   "legacyId": "9qwa0p0rlpv7hn5sxhwr"
+  },
+  {
+   "by": "Eslam (مهندس)",
+   "closedAt": "2026-11-30",
+   "counts": {},
+   "createdAt": 1796025423547,
+   "date": "2026-11-30",
+   "due": "",
+   "note": "",
+   "place": "الصالة",
+   "sec": "clean",
+   "status": "done",
+   "text": "تم تعقيم الصالة وإضافة مضاد حيوي عام (إنروسين 10%).",
+   "legacyId": "4l321br2tkg5lg43xc0j"
+  }
+ ]
+}
