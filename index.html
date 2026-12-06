@@ -669,8 +669,7 @@ function renderReport(ai){lbl();const s=wStart(),e=wEnd;const d=weekData(s,e),p=
  const ch=(a,b)=>{if(a==null||b==null)return'—';const df=Math.round((a-b)*10)/10;return df>0?'+'+df:String(df)};
  const rows=[['فراخ جاهزة للتسويق','market'],['بيض داخل للفقاسة','eggsIn'],['فرخ خارج من الفقاسة','hatched'],['نسبة الفقس %','rate'],['نافق فرخ','deadChick'],['نافق أمهات','deadMother'],['بيض فاسد','badEgg']];
  $('#rep').innerHTML=`<div class="rh"><img src="logo.png" alt=""><div><h1>${PL().t?'التقرير '+PL().t+' للأعمال التشغيلية':'تقرير الأعمال التشغيلية'}</h1><div style="color:#5b6a5c">شركة حمام البستان للدواجن — مزرعة حمام البستان</div></div></div>
- <div class="info"><div>الفترة: ${fmtD(s)} إلى ${fmtD(e)}</div><div>الموجَّه إليه: الرئيس التنفيذي</div>
- <div>مُعدّ التقرير: <span contenteditable="true">${esc(ls.get('prep',myName||'خالد بن فهد الخضيري'))}</span></div><div>تاريخ الإعداد: ${fmtD(today())}</div></div>
+ <div class="info"><div>الفترة: ${fmtD(s)} إلى ${fmtD(e)}</div><div>تاريخ الإعداد: ${fmtD(today())}</div></div>
  <h2>١. الملخص التنفيذي</h2><div class="sum" contenteditable="true">${summ.slice(0,3).map(x=>`<div>${esc(x)}</div>`).join('')}</div>
  <h2>٢. الأعمال المنجزة</h2>${bySec.length?bySec.map(([sc,l])=>`<h3>${sc.n}</h3><ul>${l.map(li).join('')}</ul>`).join(''):'<p>لا توجد أعمال منجزة مسجلة في هذه الفترة.</p>'}
  <h2>٣. الأعمال الجارية والمتأخرة</h2>${going.length?`<table><tr><th>العمل</th><th>القسم</th><th>الحالة</th><th>سبب التأخير / ملاحظة</th></tr>${going.map(x=>`<tr><td>${esc(x.text)}</td><td>${SEC[x.sec]?.n||''}</td><td>${ST[x.status]}</td><td>${esc(x.note||'—')}</td></tr>`).join('')}</table>`:'<p>لا توجد أعمال جارية أو متأخرة.</p>'}
@@ -682,7 +681,7 @@ function renderReport(ai){lbl();const s=wStart(),e=wEnd;const d=weekData(s,e),p=
  <h2>٨. ملاحظات تتطلب قرار الإدارة</h2><div contenteditable="true">${needs.length?`<ul>${needs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p>لا يوجد.</p>'}</div>
  ${repPhotos(s,e)}
  <div class="foot">مزرعة حمام البستان — سجل متابعة الأعمال التشغيلية</div>`;
- const prep=$('#rep .info [contenteditable]');prep.oninput=()=>ls.set('prep',prep.textContent.trim())}
+ }
 const repMsg=t=>{const m=$('#repMsg');m.hidden=!t;m.textContent=t||''};
 const curEnd=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+1)%7)+6);return iso(d)};
 let aiCache={},rcol=null,busy=false,again=false;
@@ -721,7 +720,7 @@ function waText(){const rep=$('#rep');if(!rep.innerHTML)renderReport(null);
  let body=c.innerText.replace(/\t/g,' : ').replace(/\n{3,}/g,'\n\n').trim();c.remove();
  const prep=(rep.querySelector('.info [contenteditable]')?.textContent||'').trim()||'خالد بن فهد الخضيري';
  const L='━━━━━━━━━━━━━━';
- const head=`*شركة حمام البستان للدواجن*\n*مزرعة حمام البستان — سجل متابعة الأعمال التشغيلية*\n${L}\nالسلام عليكم ورحمة الله وبركاته،\nنرفع لسعادتكم ${PL().t?'التقرير '+PL().t+' للأعمال':'تقرير الأعمال'} التشغيلية للفترة من ${fmtD(wStart())} إلى ${fmtD(wEnd)}:\n${L}\n\n`;
+ const head=`*شركة حمام البستان للدواجن*\n*مزرعة حمام البستان — سجل متابعة الأعمال التشغيلية*\n${L}\nالسلام عليكم ورحمة الله وبركاته،\nنرفع لكم ${PL().t?'التقرير '+PL().t+' للأعمال':'تقرير الأعمال'} التشغيلية للفترة من ${fmtD(wStart())} إلى ${fmtD(wEnd)}:\n${L}\n\n`;
  const foot=`\n\n${L}\nوتفضلوا بقبول فائق الاحترام والتقدير،\nالتاريخ: ${fmtD(today())}`;
  const max=3800-head.length-foot.length;if(body.length>max)body=body.slice(0,max)+'\n…';
  return head+body+foot}
