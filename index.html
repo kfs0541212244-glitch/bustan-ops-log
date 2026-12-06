@@ -96,6 +96,9 @@ label.w{grid-column:1/-1}
 #rep .rph{width:150px;height:112px;object-fit:cover;border-radius:4px;border:1px solid #d6dfd2}#rep .rphs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
 #rep .foot{margin-top:28px;font-size:12px;color:#5b6a5c;text-align:center}
 @media(max-width:600px){.item{grid-template-columns:auto minmax(0,1fr)}.item .acts{grid-column:1/-1;flex-wrap:wrap;justify-content:flex-start}.vrow{flex-direction:column;align-items:center}.mic{width:96px;height:96px}#rep{padding:20px 16px}#rep .info{grid-template-columns:1fr}.logo{width:72px}.who{margin-inline-start:0}}
+@page{size:A4;margin:12mm}
+@media print{body{background:#fff}header,nav,#diag,#status,#login,.modal,section[data-view]:not([data-view=report]),section[data-view=report]>.card{display:none!important}
+ main{padding:0;max-width:none}#rep{box-shadow:none;padding:0;border-radius:0}#rep [contenteditable]{outline:none}#rep h2{break-after:avoid}#rep table,#rep .rphs{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -110,7 +113,7 @@ label.w{grid-column:1/-1}
 <header>
  <div class="hin">
   <img class="logo" src="logo.png" alt="شعار حمام البستان">
-  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٥ ديسمبر (٤)</small></p></div>
+  <div class="ttl"><h1>سجل متابعة الأعمال التشغيلية</h1><p>مزرعة حمام البستان <small style="opacity:.6">— إصدار ٦ ديسمبر</small></p></div>
   <div class="who"><img id="whoAv" alt="" style="width:32px;height:32px;border-radius:50%" hidden><span>المسجِّل: <b id="whoName" style="color:var(--ink)">…</b></span><button class="btn sm ghost" id="out" type="button">خروج</button></div>
  </div>
  <div id="diag" style="max-width:1000px;margin:auto;padding:4px 16px;font-size:12px;color:var(--muted)"></div>
@@ -191,14 +194,15 @@ label.w{grid-column:1/-1}
  <section data-view="report" hidden>
   <div class="card">
    <div class="row">
-    <button class="btn sm pri" id="mW" type="button">أسبوعي</button><button class="btn sm" id="mM" type="button">شهري</button>
+    <button class="btn sm pri" id="mW" type="button">أسبوعي</button><button class="btn sm" id="mM" type="button">شهري</button><button class="btn sm" id="mR" type="button">من تاريخ إلى تاريخ</button>
+    <span id="rBox" hidden class="row" style="gap:6px"><label style="flex-direction:row;align-items:center;gap:4px">من<input type="date" id="rFrom" style="width:auto;padding:6px 8px"></label><label style="flex-direction:row;align-items:center;gap:4px">إلى<input type="date" id="rTo" style="width:auto;padding:6px 8px"></label></span>
     <button class="btn sm" id="wPrev" aria-label="الأسبوع السابق">→ السابق</button>
     <b id="wLbl" style="font-family:'Readex Pro'"></b>
     <button class="btn sm" id="wNext" aria-label="الأسبوع التالي">التالي ←</button>
     <span style="flex:1"></span>
     <button class="btn pri" id="gen">تحديث الملخص</button>
     <button class="btn" id="copy">نسخ النص</button>
-    <button class="btn" id="pdf">تنزيل PDF</button>
+    <button class="btn pri" id="prt" type="button">طباعة</button><button class="btn" id="pdf">تنزيل PDF</button>
     <a class="btn" id="wa" href="https://wa.me/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;border-color:#25d366">إرسال بالواتساب</a>
    </div>
    <div id="repMsg" class="banner" style="margin-top:10px" hidden></div>
@@ -633,12 +637,17 @@ function renderLog(){const sel=$('#fBy'),cur=sel.value,ns=[...new Set(entries.ma
 let wEnd=(()=>{const d=new Date();const sat=d.getDay()===6;d.setDate(d.getDate()-((d.getDay()+1)%7)+6-(sat?7:0));return iso(d)})();
 let mode='w';const mStart=d=>d.slice(0,8)+'01';
 const mEnd=d=>{const x=new Date(d.slice(0,8)+'01T12:00:00');x.setMonth(x.getMonth()+1);x.setDate(0);return iso(x)};
-const wStart=()=>mode==='m'?mStart(wEnd):addD(wEnd,-6);
-const prevRange=()=>mode==='m'?[mStart(addD(wStart(),-1)),addD(wStart(),-1)]:[addD(wStart(),-7),addD(wStart(),-1)];
-const PL=()=>mode==='m'?{t:'الشهري',p:'الشهر',pp:'الشهر السابق',cur:'هذا الشهر',next:'للشهر القادم'}:{t:'الأسبوعي',p:'الأسبوع',pp:'الأسبوع السابق',cur:'هذا الأسبوع',next:'للأسبوع القادم'};
-function setMode(m){mode=m;wEnd=m==='m'?mEnd(today()):(new Date().getDay()===6?addD(curEnd(),-7):curEnd());$('#mW').classList.toggle('pri',m==='w');$('#mM').classList.toggle('pri',m==='m');lbl();renderReport(null)}
+const wStart=()=>mode==='r'?(rFrom||wEnd):mode==='m'?mStart(wEnd):addD(wEnd,-6);
+let rFrom='',rTo='';
+const prevRange=()=>mode==='r'?(()=>{const n=Math.round((new Date(wEnd)-new Date(wStart()))/864e5)+1;return[addD(wStart(),-n),addD(wStart(),-1)]})():mode==='m'?[mStart(addD(wStart(),-1)),addD(wStart(),-1)]:[addD(wStart(),-7),addD(wStart(),-1)];
+const PL=()=>mode==='r'?{t:'',p:'الفترة',pp:'الفترة السابقة',cur:'هذه الفترة',next:'للفترة القادمة'}:mode==='m'?{t:'الشهري',p:'الشهر',pp:'الشهر السابق',cur:'هذا الشهر',next:'للشهر القادم'}:{t:'الأسبوعي',p:'الأسبوع',pp:'الأسبوع السابق',cur:'هذا الأسبوع',next:'للأسبوع القادم'};
+function setMode(m){mode=m;$('#rBox').hidden=m!=='r';$('#wPrev').hidden=$('#wNext').hidden=m==='r';$('#mR').classList.toggle('pri',m==='r');if(m==='r'){if(!rTo)rTo=today();if(!rFrom)rFrom=addD(rTo,-6);$('#rFrom').value=rFrom;$('#rTo').value=rTo;wEnd=rTo;$('#mW').classList.remove('pri');$('#mM').classList.remove('pri');lbl();renderReport(null);return}wEnd=m==='m'?mEnd(today()):(new Date().getDay()===6?addD(curEnd(),-7):curEnd());$('#mW').classList.toggle('pri',m==='w');$('#mM').classList.toggle('pri',m==='m');lbl();renderReport(null)}
 $('#mW').onclick=()=>setMode('w');$('#mM').onclick=()=>setMode('m');
-function lbl(){$('#wLbl').textContent=mode==='m'?new Date(wEnd+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{month:'long',year:'numeric'}):`${fmtS(wStart())} – ${fmtS(wEnd)}`}
+function lbl(){$('#wLbl').textContent=mode==='r'?`${fmtS(wStart())} – ${fmtS(wEnd)}`:mode==='m'?new Date(wEnd+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{month:'long',year:'numeric'}):`${fmtS(wStart())} – ${fmtS(wEnd)}`}
+$('#mR').onclick=()=>setMode('r');
+const rUpd=()=>{let a=$('#rFrom').value,b=$('#rTo').value;if(!a||!b)return;if(a>b)[a,b]=[b,a];rFrom=a;rTo=b;wEnd=b;lbl();renderReport(null)};
+$('#rFrom').onchange=rUpd;$('#rTo').onchange=rUpd;
+$('#prt').onclick=()=>{if(!$('#rep').innerHTML)renderReport(null);if(window.__fb){window.print()}else{$('#pdf').click()}};
 $('#wPrev').onclick=()=>{wEnd=mode==='m'?mEnd(addD(mStart(wEnd),-1)):addD(wEnd,-7);lbl();renderReport(null)};
 $('#wNext').onclick=()=>{wEnd=mode==='m'?mEnd(addD(wEnd,1)):addD(wEnd,7);lbl();renderReport(null)};
 function weekData(s,e){const w=entries.filter(x=>x.date>=s&&x.date<=e);
@@ -659,7 +668,7 @@ function renderReport(ai){lbl();const s=wStart(),e=wEnd;const d=weekData(s,e),p=
  ai=mode==='w'?(ai||aiCache[e]):null;const summ=ai?.summary||fallbackSummary(d,open);const needs=ai?.needs||[];
  const ch=(a,b)=>{if(a==null||b==null)return'—';const df=Math.round((a-b)*10)/10;return df>0?'+'+df:String(df)};
  const rows=[['فراخ جاهزة للتسويق','market'],['بيض داخل للفقاسة','eggsIn'],['فرخ خارج من الفقاسة','hatched'],['نسبة الفقس %','rate'],['نافق فرخ','deadChick'],['نافق أمهات','deadMother'],['بيض فاسد','badEgg']];
- $('#rep').innerHTML=`<div class="rh"><img src="logo.png" alt=""><div><h1>التقرير ${PL().t} للأعمال التشغيلية</h1><div style="color:#5b6a5c">شركة حمام البستان للدواجن — مزرعة حمام البستان</div></div></div>
+ $('#rep').innerHTML=`<div class="rh"><img src="logo.png" alt=""><div><h1>${PL().t?'التقرير '+PL().t+' للأعمال التشغيلية':'تقرير الأعمال التشغيلية'}</h1><div style="color:#5b6a5c">شركة حمام البستان للدواجن — مزرعة حمام البستان</div></div></div>
  <div class="info"><div>الفترة: ${fmtD(s)} إلى ${fmtD(e)}</div><div>الموجَّه إليه: الرئيس التنفيذي</div>
  <div>مُعدّ التقرير: <span contenteditable="true">${esc(ls.get('prep',myName||'خالد بن فهد الخضيري'))}</span></div><div>تاريخ الإعداد: ${fmtD(today())}</div></div>
  <h2>١. الملخص التنفيذي</h2><div class="sum" contenteditable="true">${summ.slice(0,3).map(x=>`<div>${esc(x)}</div>`).join('')}</div>
@@ -705,7 +714,17 @@ async function makeSummary(end,loud){
  busy=false;b.disabled=false;b.textContent='تحديث الملخص';
  if(again){again=false;makeSummary(curEnd(),false)}}
 $('#gen').onclick=()=>{renderReport(null);if(mode==='w')makeSummary(wEnd,true)};
-function waText(){const t=$('#rep').innerText.replace(/\n{3,}/g,'\n\n').trim();return t.length>3800?t.slice(0,3800)+'\n…':t}
+function waText(){const rep=$('#rep');if(!rep.innerHTML)renderReport(null);
+ const c=rep.cloneNode(true);c.querySelectorAll('.rh,.info,.foot,.rphs,h2:last-of-type:empty').forEach(x=>x.remove());
+ c.querySelectorAll('h2').forEach(h=>{h.textContent='*'+h.textContent.trim()+'*'});c.querySelectorAll('li').forEach(li=>li.prepend('• '));c.querySelectorAll('h3').forEach(h=>{h.textContent='▪ '+h.textContent.trim()});
+ c.style.cssText='position:absolute;left:-9999px;top:0;width:700px';document.body.append(c);
+ let body=c.innerText.replace(/\t/g,' : ').replace(/\n{3,}/g,'\n\n').trim();c.remove();
+ const prep=(rep.querySelector('.info [contenteditable]')?.textContent||'').trim()||'خالد بن فهد الخضيري';
+ const L='━━━━━━━━━━━━━━';
+ const head=`*شركة حمام البستان للدواجن*\n*مزرعة حمام البستان — سجل متابعة الأعمال التشغيلية*\n${L}\nسعادة الرئيس التنفيذي المحترم\nالسلام عليكم ورحمة الله وبركاته،\nنرفع لسعادتكم ${PL().t?'التقرير '+PL().t+' للأعمال':'تقرير الأعمال'} التشغيلية للفترة من ${fmtD(wStart())} إلى ${fmtD(wEnd)}:\n${L}\n\n`;
+ const foot=`\n\n${L}\nوتفضلوا بقبول فائق الاحترام والتقدير،\nمُعدّ التقرير: ${prep}\nالتاريخ: ${fmtD(today())}`;
+ const max=3800-head.length-foot.length;if(body.length>max)body=body.slice(0,max)+'\n…';
+ return head+body+foot}
 const waUpd=()=>{$('#wa').href='https://wa.me/?text='+encodeURIComponent(waText())};
 ['pointerdown','focus','mouseenter','touchstart'].forEach(ev=>$('#wa').addEventListener(ev,waUpd,{passive:true}));
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#rep').innerText);$('#copy').textContent='تم النسخ';setTimeout(()=>$('#copy').textContent='نسخ النص',1500)}catch(e){say('تعذّر النسخ، حدد النص وانسخه يدوياً.')}};
@@ -716,7 +735,7 @@ $('#pdf').onclick=async()=>{const b=$('#pdf');if(!downloads){say('التنزيل
   for(let y=0,pg=0;y<c.height;y+=ph,pg++){const sl=document.createElement('canvas');sl.width=c.width;sl.height=Math.min(ph,c.height-y);
    sl.getContext('2d').drawImage(c,0,y,c.width,sl.height,0,0,c.width,sl.height);if(pg)pdf.addPage();
    pdf.addImage(sl.toDataURL('image/jpeg',.92),'JPEG',m,m,iw,sl.height*iw/c.width)}
-  await downloads.save({filename:`التقرير-${PL().t}-${wEnd}.pdf`,data:pdf.output('blob')})}
+  await downloads.save({filename:`تقرير-الأعمال-${wStart()}-إلى-${wEnd}.pdf`,data:pdf.output('blob')})}
  catch(e){if(e?.code!=='dismissed'&&e?.code!=='declined')say('تعذّر تنزيل الملف.')}
  b.disabled=false;b.textContent='تنزيل PDF'};
 
