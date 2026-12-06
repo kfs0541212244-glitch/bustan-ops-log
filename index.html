@@ -721,8 +721,8 @@ function waText(){const rep=$('#rep');if(!rep.innerHTML)renderReport(null);
  let body=c.innerText.replace(/\t/g,' : ').replace(/\n{3,}/g,'\n\n').trim();c.remove();
  const prep=(rep.querySelector('.info [contenteditable]')?.textContent||'').trim()||'خالد بن فهد الخضيري';
  const L='━━━━━━━━━━━━━━';
- const head=`*شركة حمام البستان للدواجن*\n*مزرعة حمام البستان — سجل متابعة الأعمال التشغيلية*\n${L}\nسعادة الرئيس التنفيذي المحترم\nالسلام عليكم ورحمة الله وبركاته،\nنرفع لسعادتكم ${PL().t?'التقرير '+PL().t+' للأعمال':'تقرير الأعمال'} التشغيلية للفترة من ${fmtD(wStart())} إلى ${fmtD(wEnd)}:\n${L}\n\n`;
- const foot=`\n\n${L}\nوتفضلوا بقبول فائق الاحترام والتقدير،\nمُعدّ التقرير: ${prep}\nالتاريخ: ${fmtD(today())}`;
+ const head=`*شركة حمام البستان للدواجن*\n*مزرعة حمام البستان — سجل متابعة الأعمال التشغيلية*\n${L}\nالسلام عليكم ورحمة الله وبركاته،\nنرفع لسعادتكم ${PL().t?'التقرير '+PL().t+' للأعمال':'تقرير الأعمال'} التشغيلية للفترة من ${fmtD(wStart())} إلى ${fmtD(wEnd)}:\n${L}\n\n`;
+ const foot=`\n\n${L}\nوتفضلوا بقبول فائق الاحترام والتقدير،\nالتاريخ: ${fmtD(today())}`;
  const max=3800-head.length-foot.length;if(body.length>max)body=body.slice(0,max)+'\n…';
  return head+body+foot}
 const waUpd=()=>{$('#wa').href='https://wa.me/?text='+encodeURIComponent(waText())};
