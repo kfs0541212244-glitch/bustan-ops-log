@@ -60,6 +60,8 @@ label.w{grid-column:1/-1}
 .draft{border:1px solid var(--line);border-inline-start:5px solid var(--c,var(--acc));border-radius:10px;padding:12px;background:var(--surface);display:flex;flex-direction:column;gap:10px}
 .qb{min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--surface);padding:6px 14px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .qb::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}.qb:hover{background:var(--sunk)}
+.fch{display:inline-flex;align-items:center;gap:4px;max-width:220px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;color:inherit;text-decoration:none;background:#f6f8f4}.fch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fch b{cursor:pointer;color:#b33;padding:0 2px}
+#rep ul.ratt{margin:4px 0 10px;padding-inline-start:20px}#rep ul.ratt a{color:inherit}
 .ph{width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--line)}.phs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .qb.on{border-color:var(--acc);background:var(--soft)}.orig{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:16px}.orig small{display:block;color:var(--muted);font-size:12px}
 .dgrp{border:1px solid var(--line);border-inline-start:5px solid var(--c);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px;background:color-mix(in srgb,var(--c) 6%,var(--surface))}
@@ -193,8 +195,8 @@ label.w{grid-column:1/-1}
   <div id="drafts" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"></div>
   <h2 style="margin:22px 0 10px;font-size:18px">اليوم بالأرقام</h2>
   <div class="kpis" id="kpis"></div>
-  <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><b>صور اليوم</b><button class="btn" id="dayCam" type="button">تصوير</button></div>
-   <p class="hint" style="margin:6px 0 0">صور عامة لأعمال اليوم (اختيارية)، تظهر في التقرير الأسبوعي والشهري.</p><div class="phs" id="dayPh"></div></div>
+  <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><b>صور اليوم</b><span class="row" style="gap:6px"><button class="btn" id="dayCam" type="button">تصوير</button><button class="btn" id="dayAtt" type="button">إرفاق صورة أو ملف</button></span></div><input type="file" id="attIn" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" hidden>
+   <p class="hint" style="margin:6px 0 0">صور وملفات عامة لأعمال اليوم (اختيارية)، تظهر في التقرير الأسبوعي والشهري. حجم الملف حتى 600 كيلوبايت تقريباً.</p><div class="phs" id="dayPh"></div></div>
   <div class="card" style="margin-top:16px;border-top:4px solid #b0306a"><h2>مهام مطلوبة من المهندس</h2><div id="tasks"></div></div>
   <div class="card" style="margin-top:16px;border-top:4px solid #a14d00"><h2>احتياجات المشروع</h2><div id="needs"></div></div>
   <div class="card" style="margin-top:16px"><h2>أعمال مفتوحة (تُرحَّل حتى تُغلق)</h2><div id="open"></div></div>
@@ -396,12 +398,13 @@ function renderDrafts(){const box=$('#drafts');
  if(!drafts.length&&!updates.length){box.innerHTML='';return}
  box.innerHTML=`<h2 style="font-size:18px;margin:6px 0 0">${T('review')}</h2>`+
  updates.map((u,i)=>`<div class="draft" style="--c:var(--acc)"><label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" data-u="${i}" ${u.on?'checked':''} style="width:22px;height:22px">تحديث: ${esc(u.text)} ← <b>${ST[u.status]||u.status}</b></label></div>`).join('')+
- SECS.filter(sc=>drafts.some(d=>d.sec===sc.id)).map(sc=>{const ix=drafts.map((d,i)=>d.sec===sc.id?i:-1).filter(i=>i>=0);return `<div class="dgrp" style="--c:${sc.c}"><div class="dgh"><b>${TS(sc.id)}</b><span class="hint">${ix.length} ${ix.length===1?T('n1'):T('nN')}</span>${ix.length>1?`<button class="btn sm" type="button" data-sg="${sc.id}">${T('saveSec')}</button>`:''}</div>`+ix.map(i=>{const d=drafts[i];return `<div class="draft" style="--c:${SEC[d.sec]?.c||'#888'}">${fields(d,i)}<div class="phs">${(d.photos||[]).map(x=>`<img class="ph" src="${x}" alt="">`).join('')}</div><div class="row"><button class="btn sm pri" type="button" data-s1="${i}">${T('save1')}</button><button class="btn sm" type="button" data-dcam="${i}">${T('cam')}</button><button class="btn sm ghost" data-del="${i}">${T('del')}</button></div></div>`}).join('')+'</div>'}).join('')+
+ SECS.filter(sc=>drafts.some(d=>d.sec===sc.id)).map(sc=>{const ix=drafts.map((d,i)=>d.sec===sc.id?i:-1).filter(i=>i>=0);return `<div class="dgrp" style="--c:${sc.c}"><div class="dgh"><b>${TS(sc.id)}</b><span class="hint">${ix.length} ${ix.length===1?T('n1'):T('nN')}</span>${ix.length>1?`<button class="btn sm" type="button" data-sg="${sc.id}">${T('saveSec')}</button>`:''}</div>`+ix.map(i=>{const d=drafts[i];return `<div class="draft" style="--c:${SEC[d.sec]?.c||'#888'}">${fields(d,i)}<div class="phs">${(d.photos||[]).map(x=>`<img class="ph" src="${x}" alt="">`).join('')}${(d.files||[]).map(f=>`<span class="fch">📎 <span>${esc(f.name)}</span></span>`).join('')}</div><div class="row"><button class="btn sm pri" type="button" data-s1="${i}">${T('save1')}</button><button class="btn sm" type="button" data-dcam="${i}">${T('cam')}</button><button class="btn sm" type="button" data-datt="${i}">إرفاق</button><button class="btn sm ghost" data-del="${i}">${T('del')}</button></div></div>`}).join('')+'</div>'}).join('')+
  `<div class="row"><button class="btn pri" id="saveAll">${T('saveAll')}</button><button class="btn" id="dropAll">${T('cancel')}</button></div>`;
  bindFields(box,i=>drafts[i],renderDrafts);
  box.querySelectorAll('[data-s1]').forEach(b=>b.onclick=()=>saveSome([+b.dataset.s1],b));
  box.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>saveSome(drafts.map((d,i)=>d.sec===b.dataset.sg?i:-1).filter(i=>i>=0),b));
- box.querySelectorAll('[data-dcam]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dcam;openCam(sh=>{drafts[i].photos=(drafts[i].photos||[]).concat(sh).slice(0,4);renderDrafts()})});
+ box.querySelectorAll('[data-datt]').forEach(b=>b.onclick=()=>{const i=+b.dataset.datt;pickAtt(r=>{drafts[i].photos=(drafts[i].photos||[]).concat(r.imgs).slice(0,8);drafts[i].files=(drafts[i].files||[]).concat(r.files).slice(0,4);renderDrafts()})});
+box.querySelectorAll('[data-dcam]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dcam;openCam(sh=>{drafts[i].photos=(drafts[i].photos||[]).concat(sh).slice(0,4);renderDrafts()})});
  box.querySelectorAll('[data-u]').forEach(c=>c.onchange=()=>updates[+c.dataset.u].on=c.checked);
  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{drafts.splice(+b.dataset.del,1);renderDrafts()});
  $('#saveAll').onclick=saveAll;$('#dropAll').onclick=()=>{drafts=[];updates=[];renderDrafts()}}
@@ -539,14 +542,14 @@ async function analyze(){const t=$('#txt').value.trim();if(!t){$('#txt').focus()
  btn.disabled=false;btn.textContent='رتّب وصنّف';renderDrafts()}
 async function saveSome(ix,b){if(b)b.disabled=true;const done=[];
  try{for(const i of ix){const d=drafts[i];if(!d||(!d.text.trim()&&!Object.keys(d.counts||{}).length)){done.push(i);continue}
-   const{photos:ph,...rest}=d;const rec={...rest,byId:myId,by:myId?'':'غير معروف',createdAt:Date.now(),closedAt:d.status==='done'?d.date:null};
-   if(col){const ref=await col.add(rec);if(typeof savePhoto==='function')for(const x of ph||[])await savePhoto(ref.id,x)}else entries.push({...rec,id:'m'+Math.random().toString(36).slice(2)});done.push(i)}}
+   const{photos:ph,files:fl,...rest}=d;const rec={...rest,byId:myId,by:myId?'':'غير معروف',createdAt:Date.now(),closedAt:d.status==='done'?d.date:null};
+   if(col){const ref=await col.add(rec);if(typeof savePhoto==='function'){for(const x of ph||[])await savePhoto(ref.id,x);for(const f of fl||[])await saveFile(ref.id,f)}}else entries.push({...rec,id:'m'+Math.random().toString(36).slice(2)});done.push(i)}}
  catch(e){say(e?.code==='quota_exceeded'?'امتلأت مساحة السجل، احذف إدخالات قديمة.':'تعذّر الحفظ، حاول مرة أخرى.')}
  drafts=drafts.filter((_,i)=>!done.includes(i));renderDrafts();if(!col)renderAll();if(done.length)setTimeout(()=>makeSummary(curEnd(),false),800)}
 async function saveAll(){const b=$('#saveAll');b.disabled=true;
  try{for(const d of drafts){if(!d.text.trim()&&!Object.keys(d.counts||{}).length)continue;
-   const{photos:ph,...rest}=d;const rec={...rest,byId:myId,by:myId?'':'غير معروف',createdAt:Date.now(),closedAt:d.status==='done'?d.date:null};
-   if(col){const ref=await col.add(rec);for(const x of ph||[])await savePhoto(ref.id,x)}else entries.push({...rec,id:'m'+Math.random().toString(36).slice(2)})}
+   const{photos:ph,files:fl,...rest}=d;const rec={...rest,byId:myId,by:myId?'':'غير معروف',createdAt:Date.now(),closedAt:d.status==='done'?d.date:null};
+   if(col){const ref=await col.add(rec);for(const x of ph||[])await savePhoto(ref.id,x);for(const f of fl||[])await saveFile(ref.id,f)}else entries.push({...rec,id:'m'+Math.random().toString(36).slice(2)})}
   for(const u of updates.filter(u=>u.on))await setStatus(u.id,u.status,u.note);
   drafts=[];updates=[];renderDrafts();if(!col)renderAll();setTimeout(()=>makeSummary(curEnd(),false),800)}
  catch(e){say(e?.code==='quota_exceeded'?'امتلأت مساحة السجل، احذف إدخالات قديمة.':'تعذّر الحفظ، حاول مرة أخرى.');b.disabled=false}}
@@ -585,9 +588,10 @@ function itemHTML(e,quick){const s=SEC[e.sec]||SEC.other;const cn=(CNT[e.sec]||[
  const carried=isOpen(e)&&e.date<addD(today(),-6);
  return `<div class="item" style="--c:${s.c}"><span class="dot"></span><div><div>${esc(e.text)}${cn?` <b>${esc(cn)}</b>`:''}</div>
  <div class="meta"><span>${s.n}</span>${NUMSEC.includes(e.sec)?'':`<span class="tag ${e.status}">${stLbl(e)}</span>`}${carried?'<span class="tag late">مرحّل</span>':''}${e.due?`<span class="tag${e.status!=='done'&&e.due<today()?' late':''}">الموعد ${fmtS(e.due)}</span>`:''}${e.place?`<span>${esc(e.place)}</span>`:''}<span>${esc(nameOf(e))}</span>${quick?`<span>${fmtS(e.date)}</span>`:''}${e.note?`<span>ملاحظة: ${esc(e.note)}</span>`:''}${e.orig&&LNAME[e.lang]?`<span title="${esc(e.orig)}">مترجم من ${LNAME[e.lang]}</span>`:''}</div>${phThumbs(e.id)}</div>
- <div class="acts">${e.sec==='task'&&e.status!=='done'?`<a class="btn sm ghost" style="text-decoration:none;color:#128c4a" target="_blank" rel="noopener" href="${esc(waTask(e))}">واتساب</a>`:''}${quick?`<button class="btn sm" data-ok="${esc(e.id)}">تم</button>`:''}<button class="btn sm ghost" type="button" data-cp="${esc(e.id)}">تصوير</button>${isOwner?`<button class="btn sm ghost" data-ed="${esc(e.id)}">تعديل</button><button class="btn sm ghost" data-rm="${esc(e.id)}">حذف</button>`:''}</div></div>`}
+ <div class="acts">${e.sec==='task'&&e.status!=='done'?`<a class="btn sm ghost" style="text-decoration:none;color:#128c4a" target="_blank" rel="noopener" href="${esc(waTask(e))}">واتساب</a>`:''}${quick?`<button class="btn sm" data-ok="${esc(e.id)}">تم</button>`:''}<button class="btn sm ghost" type="button" data-cp="${esc(e.id)}">تصوير</button><button class="btn sm ghost" type="button" data-ca="${esc(e.id)}">إرفاق</button>${isOwner?`<button class="btn sm ghost" data-ed="${esc(e.id)}">تعديل</button><button class="btn sm ghost" data-rm="${esc(e.id)}">حذف</button>`:''}</div></div>`}
 function bindItems(root){
- root.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const id=b.dataset.cp;openCam(sh=>sh.forEach(x=>savePhoto(id,x)))});
+ root.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>{const id=b.dataset.ca;pickAtt(r=>{r.imgs.forEach(x=>savePhoto(id,x));r.files.forEach(f=>saveFile(id,f))})});
+root.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const id=b.dataset.cp;openCam(sh=>sh.forEach(x=>savePhoto(id,x)))});
  root.querySelectorAll('[data-ph]').forEach(im=>im.onclick=()=>viewPh(im.dataset.ph));
  root.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>setStatus(b.dataset.ok,'done').then(bump));
  root.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>openEdit(b.dataset.ed));
@@ -598,7 +602,10 @@ function bindItems(root){
 let photos={},photosOn=false,camStream=null,camFacing='environment',camCb=null,camShots=[],viewing=null;
 const okImg=x=>typeof x==='string'&&x.startsWith('data:image/jpeg;base64,')&&x.length<900000;
 const phOf=id=>Object.entries(photos).filter(([,p])=>p.entryId===id&&okImg(p.data)).sort((a,b)=>a[1].at-b[1].at);
-const phThumbs=id=>{const l=phOf(id);return l.length?`<div class="phs">${l.map(([k,p])=>`<img class="ph" data-ph="${esc(k)}" src="${p.data}" alt="صورة">`).join('')}</div>`:''};
+const okFile=p=>!!p&&p.kind==='file'&&typeof p.data==='string'&&p.data.startsWith('data:')&&p.data.length<900000;
+const fiOf=id=>Object.entries(photos).filter(([,p])=>p.entryId===id&&okFile(p)).sort((a,b)=>a[1].at-b[1].at);
+const fChip=([k,p])=>`<a class="fch" href="${p.data}" download="${esc(p.name||'ملف')}" title="${esc(p.name||'')}">📎 <span>${esc(p.name||'ملف')}</span>${isOwner||p.byId===myId?`<b data-fdel="${esc(k)}" title="حذف">×</b>`:''}</a>`;
+const phThumbs=id=>{const l=phOf(id),f=fiOf(id);return l.length||f.length?`<div class="phs">${l.map(([k,p])=>`<img class="ph" data-ph="${esc(k)}" src="${p.data}" alt="صورة">`).join('')}${f.map(fChip).join('')}</div>`:''};
 function photosSub(){const F=window.__fbx;if(photosOn||!F)return;photosOn=true;
  F.onSnapshot(F.query(F.collection(F.fs,'photos'),F.where('date','>=',addD(today(),-62))),sn=>{const o={};sn.forEach(d=>o[d.id]=d.data());photos={...photos,...o};for(const k in photos)if(!o[k]&&photos[k].date>=addD(today(),-62))delete photos[k];renderAll();renderDayPh()},()=>{photosOn=false})}
 const loadedRanges=new Set();
@@ -606,6 +613,21 @@ async function ensurePhotos(s,e){const F=window.__fbx;if(!F||s>=addD(today(),-62
  try{const sn=await F.getDocs(F.query(F.collection(F.fs,'photos'),F.where('date','>=',s),F.where('date','<=',e)));sn.forEach(d=>photos[d.id]=d.data());renderReport(null)}catch(x){}}
 async function savePhoto(entryId,data){const F=window.__fbx;if(!F||!okImg(data))return;
  try{await F.addDoc(F.collection(F.fs,'photos'),{entryId:entryId||'',date:today(),data,byId:myId,at:Date.now()})}catch(x){say('تعذّر حفظ الصورة.')}}
+async function saveFile(entryId,f){const F=window.__fbx;if(!F||!f||!f.data||f.data.length>=900000)return;
+ try{await F.addDoc(F.collection(F.fs,'photos'),{entryId:entryId||'',date:today(),data:f.data,kind:'file',name:String(f.name||'ملف').slice(0,120),mime:f.mime||'',byId:myId,at:Date.now()})}catch(x){say('تعذّر حفظ الملف.')}}
+/* ---------- attach from gallery / files ---------- */
+let attCb=null;
+const readURL=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+function shrinkImg(f){return new Promise(ok=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const W=Math.min(1280,im.naturalWidth),H=Math.round(im.naturalHeight*W/im.naturalWidth);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);URL.revokeObjectURL(u);let d=c.toDataURL('image/jpeg',.7);if(d.length>850000)d=c.toDataURL('image/jpeg',.5);if(d.length>850000){const c2=document.createElement('canvas');c2.width=Math.round(W/2);c2.height=Math.round(H/2);c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height);d=c2.toDataURL('image/jpeg',.6)}ok(okImg(d)?d:null)};im.onerror=()=>{URL.revokeObjectURL(u);ok(null)};im.src=u})}
+function pickAtt(cb){attCb=cb;const i=$('#attIn');i.value='';i.click()}
+$('#attIn').onchange=async e=>{const list=[...e.target.files].slice(0,6);if(!list.length||!attCb)return;const r={imgs:[],files:[]},bad=[];say('جارٍ تجهيز المرفقات…');
+ for(const f of list){try{if(/^image\//.test(f.type)&&!/svg/.test(f.type)){const d=await shrinkImg(f);if(d)r.imgs.push(d);else bad.push(f.name)}
+  else{const d=await readURL(f);if(d.length<880000)r.files.push({name:f.name,mime:f.type,data:d});else bad.push(f.name)}}catch(x){bad.push(f.name)}}
+ say(bad.length?'لم يُرفق (حجمه كبير أو غير مدعوم، الحد نحو 600 كيلوبايت): '+bad.join('، '):'');if(bad.length)setTimeout(()=>say(''),7000);
+ const cb=attCb;attCb=null;if(r.imgs.length||r.files.length)cb(r)};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fdel]');if(!b)return;e.preventDefault();e.stopPropagation();
+ if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='تأكيد؟';setTimeout(()=>{b.classList.remove('armed');b.textContent='×'},3000);return}
+ const F=window.__fbx,k=b.dataset.fdel;try{await F.deleteDoc(F.doc(F.fs,'photos',k));delete photos[k];renderAll();renderDayPh()}catch(x){say('تعذّر حذف الملف.')}},true);
 async function openCam(cb){camCb=cb;camShots=[];$('#camShots').innerHTML='';$('#camMsg').textContent='';$('#cam').hidden=false;await startCam()}
 async function startCam(){stopCam();try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing,width:{ideal:1280}},audio:false});$('#camV').srcObject=camStream}
  catch(e){$('#camMsg').textContent='تعذّر فتح الكاميرا. اسمح للمتصفح باستخدام الكاميرا من أيقونة القفل بجانب العنوان.'}}
@@ -622,12 +644,15 @@ function viewPh(k){const p=photos[k];if(!p||!okImg(p.data))return;viewing=k;$('#
 $('#viewX').onclick=()=>{$('#view').hidden=true;viewing=null};
 $('#viewDel').onclick=async()=>{const b=$('#viewDel');if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='تأكيد الحذف';setTimeout(()=>{b.classList.remove('armed');b.textContent='حذف الصورة'},3000);return}
  const F=window.__fbx;try{await F.deleteDoc(F.doc(F.fs,'photos',viewing));delete photos[viewing];$('#view').hidden=true;renderAll();renderDayPh()}catch(x){say('تعذّر حذف الصورة.')}};
-function renderDayPh(){const l=phOf('').filter(([,p])=>p.date===today());const box=$('#dayPh');box.innerHTML=l.map(([k,p])=>`<img class="ph" data-ph="${esc(k)}" src="${p.data}" alt="صورة">`).join('');box.querySelectorAll('[data-ph]').forEach(im=>im.onclick=()=>viewPh(im.dataset.ph))}
+function renderDayPh(){const l=phOf('').filter(([,p])=>p.date===today()),fl=fiOf('').filter(([,p])=>p.date===today());const box=$('#dayPh');box.innerHTML=l.map(([k,p])=>`<img class="ph" data-ph="${esc(k)}" src="${p.data}" alt="صورة">`).join('')+fl.map(fChip).join('');box.querySelectorAll('[data-ph]').forEach(im=>im.onclick=()=>viewPh(im.dataset.ph))}
 $('#dayCam').onclick=()=>openCam(sh=>sh.forEach(x=>savePhoto('',x)));
+$('#dayAtt').onclick=()=>pickAtt(r=>{r.imgs.forEach(x=>savePhoto('',x));r.files.forEach(f=>saveFile('',f))});
 function repPhotos(s,e){ensurePhotos(s,e);const inR=Object.entries(photos).filter(([,p])=>p.date>=s&&p.date<=e&&okImg(p.data)).sort((a,b)=>a[1].at-b[1].at);
- if(!inR.length)return'';const byE={};for(const[k,p]of inR)(byE[p.entryId]=byE[p.entryId]||[]).push(p);
- let h='<h2>صور الأعمال</h2>';for(const[id,l]of Object.entries(byE)){if(!id)continue;const en=entries.find(x=>x.id===id);h+=`<h3>${esc(en?en.text:'عمل')}</h3><div class="rphs">${l.map(p=>`<img class="rph" src="${p.data}" alt="">`).join('')}</div>`}
+ const inF=Object.entries(photos).filter(([,p])=>p.date>=s&&p.date<=e&&okFile(p)).sort((a,b)=>a[1].at-b[1].at);
+ if(!inR.length&&!inF.length)return'';const byE={};for(const[k,p]of inR)(byE[p.entryId]=byE[p.entryId]||[]).push(p);
+ let h=inR.length?'<h2>صور الأعمال</h2>':'';for(const[id,l]of Object.entries(byE)){if(!id)continue;const en=entries.find(x=>x.id===id);h+=`<h3>${esc(en?en.text:'عمل')}</h3><div class="rphs">${l.map(p=>`<img class="rph" src="${p.data}" alt="">`).join('')}</div>`}
  if(byE['']){const byD={};for(const p of byE[''])(byD[p.date]=byD[p.date]||[]).push(p);for(const[d,l]of Object.entries(byD).sort())h+=`<h3>صور يوم ${fmtD(d)}</h3><div class="rphs">${l.map(p=>`<img class="rph" src="${p.data}" alt="">`).join('')}</div>`}
+ if(inF.length){h+='<h2>المرفقات</h2><ul class="ratt">'+inF.map(([,p])=>{const en=p.entryId?entries.find(x=>x.id===p.entryId):null;return `<li><a href="${p.data}" download="${esc(p.name||'ملف')}">📎 ${esc(p.name||'ملف')}</a> — ${en?esc(en.text):'مرفقات يوم '+fmtD(p.date)}</li>`}).join('')+'</ul>'}
  return h}
 
 /* ---------- edit modal ---------- */
