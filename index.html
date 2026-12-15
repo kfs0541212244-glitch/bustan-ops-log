@@ -829,7 +829,7 @@ $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f||!col)return;cons
 $('#out').onclick=async()=>{const x=await window.__fb;x&&x.signOut();location.reload()};
 applyLang();
 const D={email:'',role:'',state:'جاري الاتصال…',err:''};
-function diag(){const el=$('#diag');if(!el)return;el.textContent=`الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length}`}
+function diag(){const el=$('#diag');if(!el)return;el.textContent=`الإصدار: 15-12 ب · الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length}`}
 function renderAll(){diag();renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden){repDirty=false;renderReport(null)}else repDirty=true}
 show();renderAll();
 
