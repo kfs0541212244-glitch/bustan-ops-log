@@ -319,6 +319,7 @@ const fmtD=s=>new Date(s+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-
 const fmtS=s=>new Date(s+'T12:00:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'long'});
 const num=v=>{const n=Number(String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));return isFinite(n)&&n>0?n:0};
 const today=()=>iso(new Date());
+let repDirty=false;
 let entries=[],drafts=[],updates=[],db=null,col=null,sample=null,dict=null,downloads=null,editing=null;
 const ls={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let U=null,myId=null,myName='',isOwner=false,names={};
@@ -373,7 +374,7 @@ function show(){const g=gated();$('#gate').hidden=!g;document.querySelector('nav
  const v=(location.hash||'#today').slice(1);const ok=['today','log','report'].concat(isOwner?['users']:[]).includes(v)?v:'today';
  document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==ok);
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));
- if(ok==='report'&&!$('#rep').innerHTML)renderReport(null)}
+ if(ok==='report'&&(!$('#rep').innerHTML||repDirty)){repDirty=false;renderReport(null)}}
 addEventListener('hashchange',show);
 
 /* ---------- editor fields ---------- */
@@ -707,9 +708,12 @@ function fallbackSummary(d,open){const done=d.w.filter(e=>!NUMSEC.includes(e.sec
   `يبقى ${open.length} عملاً مفتوحاً مُرحّلاً ${PL().next}، منها ${open.filter(e=>e.status==='late').length} متأخر.`]}
 let userNav=false;
 function weekEndOf(dt){const d=new Date(dt+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+1)%7)+6);return iso(d)}
-function autoPeriod(){if(userNav||mode!=='w'||!entries.length)return;const s0=wStart();
- if(entries.some(x=>x.date>=s0&&x.date<=wEnd))return;const last=entries.map(x=>x.date).filter(x=>x<=today()).sort().pop();if(!last)return;
- const we=weekEndOf(last);if(we===wEnd)return;wEnd=we;userNav=true;setTimeout(()=>repMsg(`لا توجد إدخالات في الأسبوع الحالي، فعُرض آخر أسبوع فيه بيانات (${fmtS(wStart())} – ${fmtS(wEnd)}). استخدم «التالي» للأسبوع الحالي.`),0)}
+const defEnd=()=>new Date().getDay()===6?addD(curEnd(),-7):curEnd();
+function autoPeriod(){if(userNav||mode!=='w')return;const base=defEnd(),has=(a,b)=>entries.some(x=>x.date>=a&&x.date<=b);
+ if(new Date().getDay()===6&&has(addD(base,1),addD(base,7))&&!has(addD(base,-6),base)){wEnd=addD(base,7);repMsg('');return}
+ if(!entries.length||has(addD(base,-6),base)){if(wEnd!==base)wEnd=base;repMsg('');return}
+ const last=entries.map(x=>x.date).filter(x=>x<=today()).sort().pop();if(!last){wEnd=base;return}
+ wEnd=weekEndOf(last);repMsg(`لا توجد إدخالات في الأسبوع الحالي، فعُرض آخر أسبوع فيه بيانات (${fmtS(wStart())} – ${fmtS(wEnd)}). استخدم «التالي» للأسبوع الحالي.`)}
 function renderReport(ai){autoPeriod();lbl();const s=wStart(),e=wEnd;const d=weekData(s,e),p=weekData(...prevRange());
  const done=d.w.filter(x=>!NUMSEC.includes(x.sec)&&x.status==='done'&&x.sec!=='dev'&&x.sec!=='task'&&x.sec!=='need');
  const open=entries.filter(x=>isOpen(x)&&x.sec!=='task'&&x.sec!=='need'&&x.date<=e);
@@ -718,7 +722,7 @@ function renderReport(ai){autoPeriod();lbl();const s=wStart(),e=wEnd;const d=wee
  const going=open.filter(x=>x.status==='prog'||x.status==='late'),plans=open.filter(x=>x.status==='plan'||x.sec==='dev');
  const bySec=SECS.filter(sc=>!NUMSEC.includes(sc.id)&&sc.id!=='task'&&sc.id!=='need').map(sc=>[sc,done.filter(x=>x.sec===sc.id)]).filter(([,l])=>l.length);
  const li=x=>`<li>${esc(x.text)}${x.place?` (${esc(x.place)})`:''}</li>`;
- ai=mode==='w'?(ai||aiCache[e]):null;const summ=ai?.summary||fallbackSummary(d,open);const needs=ai?.needs||[];
+ ai=mode==='w'&&sample?(ai||aiCache[e]):null;const summ=ai?.summary||fallbackSummary(d,open);const needs=ai?.needs||[];
  const ch=(a,b)=>{if(a==null||b==null)return'—';const df=Math.round((a-b)*10)/10;return df>0?'+'+df:String(df)};
  const rows=[['فراخ جاهزة للتسويق','market'],['بيض داخل للفقاسة','eggsIn'],['فرخ خارج من الفقاسة','hatched'],['نسبة الفقس %','rate'],['نافق فرخ','deadChick'],['نافق أمهات','deadMother'],['بيض فاسد','badEgg']];
  const TT=PL().t?'التقرير '+PL().t+' للأعمال التشغيلية':'تقرير الأعمال التشغيلية';const deadT=(d.t.deadChick||0)+(d.t.deadMother||0);
@@ -826,7 +830,7 @@ $('#out').onclick=async()=>{const x=await window.__fb;x&&x.signOut();location.re
 applyLang();
 const D={email:'',role:'',state:'جاري الاتصال…',err:''};
 function diag(){const el=$('#diag');if(!el)return;el.textContent=`الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length}`}
-function renderAll(){diag();renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden)renderReport(null)}
+function renderAll(){diag();renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden){repDirty=false;renderReport(null)}else repDirty=true}
 show();renderAll();
 
 /* ---------- capabilities ---------- */
@@ -848,7 +852,7 @@ claude.use('db').then(d=>{if(!d){say('الحفظ الدائم غير متاح ف
  db=d;col=db.collection('entries');rcol=db.collection('reports');initUsers()});
 let dataOn=false;
 function startData(){if(dataOn||!col||!userKnown||gated())return;dataOn=true;photosSub();
- rcol.onSnapshot(sn=>{sn.docs.forEach(x=>{const v=x.data()||{};if(Array.isArray(v.summary))aiCache[x.id]={summary:v.summary.map(String),needs:(v.needs||[]).map(String)}});if(!$('[data-view=report]').hidden)renderReport(null)},()=>{});const tm=setTimeout(()=>say('تعذّر الوصول إلى البيانات حتى الآن…'),10000);
+ rcol.onSnapshot(sn=>{sn.docs.forEach(x=>{const v=x.data()||{};if(Array.isArray(v.summary))aiCache[x.id]={summary:v.summary.map(String),needs:(v.needs||[]).map(String)}});if(!$('[data-view=report]').hidden)renderReport(null);else repDirty=true},()=>{});const tm=setTimeout(()=>say('تعذّر الوصول إلى البيانات حتى الآن…'),10000);
  col.onSnapshot(snap=>{if(!snap.metadata.fromCache){clearTimeout(tm);say('')}
   D.state='متصل';D.err='';entries=snap.docs.map(x=>{const v=x.data()||{};return{...v,id:x.id,sec:SEC[v.sec]?String(v.sec):'other',text:String(v.text??''),date:String(v.date??today()),by:String(v.by??''),status:ST[v.status]?String(v.status):'done',byId:v.byId?String(v.byId):null}});renderAll();if(isOwner&&!autoImp&&!snap.metadata.fromCache){autoImp=true;if(!entries.some(e=>String(e.id).startsWith('old_')))importLegacy()}resolveNames()},
   err=>{clearTimeout(tm);dataOn=false;D.state='فشل';D.err=String(err&&err.code||err&&err.message||err);diag();say('تعذّر الوصول إلى البيانات ('+D.err+').')})}
