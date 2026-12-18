@@ -275,7 +275,7 @@ document.getElementById('gIn').onclick=async()=>{const pv=new GoogleAuthProvider
   lm.textContent=c.includes('popup-blocked')?'المتصفح منع نافذة الدخول. اسمح بالنوافذ المنبثقة لهذا الموقع ثم اضغط الزر مرة أخرى.':
    c.includes('popup-closed')||c.includes('cancelled-popup')?'أُغلقت نافذة الدخول قبل الإكمال. اضغط الزر مرة أخرى واختر حسابك.':
    c.includes('unauthorized-domain')?'هذا الرابط غير مسموح في إعدادات Firebase.':
-   c.includes('network')?'لا يوجد اتصال بالإنترنت.':'تعذّر الدخول. افتح الرابط في Safari أو Chrome مباشرة (وليس من داخل تطبيق آخر) ثم حاول مرة أخرى.'}};
+   c.includes('network')?'لا يوجد اتصال بالإنترنت.':'تعذّر الدخول. افتح الرابط في Safari أو Chrome مباشرة (وليس من داخل تطبيق آخر) ثم حاول مرة أخرى.';lm.textContent+=' (رمز: '+(c||String(e&&e.message||e).slice(0,60))+')'}};
 window.__fb=readyP;}
 </script>
 <script>
