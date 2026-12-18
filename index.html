@@ -229,7 +229,7 @@ label.w{grid-column:1/-1}
     <button class="btn pri" id="gen">تحديث الملخص</button>
     <button class="btn" id="copy">نسخ النص</button>
     <button class="btn pri" id="prt" type="button">طباعة</button><button class="btn" id="pdf">تنزيل PDF</button>
-    <a class="btn" id="wa" href="https://wa.me/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;border-color:#25d366">إرسال بالواتساب</a>
+    <a class="btn" id="wa" href="#" role="button" style="text-decoration:none;color:inherit;border-color:#25d366">إرسال بالواتساب</a>
    </div>
    <div id="repMsg" class="banner" style="margin-top:10px" hidden></div>
    <p class="hint" style="margin:8px 0 0">اختر تاريخ البداية «من» والنهاية «إلى» الذي تريده، ويظهر التقرير شاملاً الصور والمرفقات، ويتحدّث التقرير تلقائياً مع كل إدخال جديد. يمكنك تعديل الملخص والملاحظات بالضغط عليها قبل التنزيل.</p>
@@ -609,7 +609,7 @@ const fiOf=id=>Object.entries(photos).filter(([,p])=>p.entryId===id&&okFile(p)).
 const fChip=([k,p])=>`<a class="fch" href="${p.data}" download="${esc(p.name||'ملف')}" title="${esc(p.name||'')}">📎 <span>${esc(p.name||'ملف')}</span>${isOwner||p.byId===myId?`<b data-fdel="${esc(k)}" title="حذف">×</b>`:''}</a>`;
 const phThumbs=id=>{const l=phOf(id),f=fiOf(id);return l.length||f.length?`<div class="phs">${l.map(([k,p])=>`<img class="ph" data-ph="${esc(k)}" src="${p.data}" alt="صورة">`).join('')}${f.map(fChip).join('')}</div>`:''};
 function photosSub(){const F=window.__fbx;if(photosOn||!F)return;photosOn=true;
- F.onSnapshot(F.query(F.collection(F.fs,'photos'),F.where('date','>=',addD(today(),-62))),sn=>{const o={};sn.forEach(d=>o[d.id]=d.data());photos={...photos,...o};for(const k in photos)if(!o[k]&&photos[k].date>=addD(today(),-62))delete photos[k];renderAll();renderDayPh()},err=>{photosOn=false;toast('تعذّر قراءة الصور'+(err&&err.code==='permission-denied'?': قواعد قاعدة البيانات لا تسمح بقراءة الصور. انسخ ملف firestore.rules إلى Firebase.':'.'))})}
+ F.onSnapshot(F.query(F.collection(F.fs,'photos'),F.where('date','>=',addD(today(),-62))),sn=>{const o={};sn.forEach(d=>o[d.id]=d.data());photos={...photos,...o};for(const k in photos)if(!o[k]&&photos[k].date>=addD(today(),-62))delete photos[k];renderAll();renderDayPh()},err=>{photosOn=false;D.phErr=String(err&&err.code||'');diag();toast('تعذّر قراءة الصور'+(err&&err.code==='permission-denied'?': قواعد قاعدة البيانات لا تسمح بقراءة الصور. انسخ ملف firestore.rules إلى Firebase.':'.'))})}
 const loadedRanges=new Set();
 async function ensurePhotos(s,e){const F=window.__fbx;if(!F||s>=addD(today(),-62)||loadedRanges.has(s+e))return;loadedRanges.add(s+e);
  try{const sn=await F.getDocs(F.query(F.collection(F.fs,'photos'),F.where('date','>=',s),F.where('date','<=',e)));sn.forEach(d=>photos[d.id]=d.data());renderReport(null)}catch(x){}}
@@ -794,27 +794,41 @@ function waText(){const rep=$('#rep');if(!rep.innerHTML)renderReport(null);
  const max=3800-head.length-foot.length;if(body.length>max)body=body.slice(0,max)+'\n…';
  return head+body+foot}
 const waUpd=()=>{$('#wa').href='https://wa.me/?text='+encodeURIComponent(waText())};
-$('#wa').addEventListener('click',e=>{if(needR())e.preventDefault()});
-['pointerdown','focus','mouseenter','touchstart'].forEach(ev=>$('#wa').addEventListener(ev,waUpd,{passive:true}));
 $('#copy').onclick=async()=>{if(needR())return;try{await navigator.clipboard.writeText($('#rep').innerText);$('#copy').textContent='تم النسخ';setTimeout(()=>$('#copy').textContent='نسخ النص',1500)}catch(e){say('تعذّر النسخ، حدد النص وانسخه يدوياً.')}};
-$('#pdf').onclick=async()=>{if(needR())return;const b=$('#pdf');if(!downloads){say('التنزيل غير متاح في هذا العرض، استخدم «نسخ النص».');return}
- b.disabled=true;b.textContent='جاري التجهيز…';
+const pdfName=()=>`تقرير-الأعمال-${wStart()}-إلى-${wEnd}.pdf`;
+async function makePdf(b,label){
  const rep=$('#rep'),ow=rep.style.width,omw=rep.style.maxWidth;rep.style.width='794px';rep.style.maxWidth='none';
  try{const imgs=[...rep.querySelectorAll('img')];await Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
   await Promise.all(imgs.map(im=>im.decode?im.decode().catch(()=>{}):0));
   const r0=rep.getBoundingClientRect(),top0=r0.top,RW=rep.scrollWidth,RH=rep.scrollHeight;
-  const boxes=[...rep.querySelectorAll('h2,h3,p,li,tr,.rph,.kband,.rcover,.rhead,.sum>div,.rend,.rfoot,table.kv')].map(el=>{const r=el.getBoundingClientRect();let b=r.bottom;if(/^H[23]$/.test(el.tagName)){let n=el.nextElementSibling;if(n&&/^H3$/.test(n.tagName))n=n.nextElementSibling;if(n){const nb=n.getBoundingClientRect();b=Math.max(b,Math.min(nb.bottom,nb.top+260))}}return[r.top-top0,b-top0]});
+  const boxes=[...rep.querySelectorAll('h2,h3,p,li,tr,.rph,.kband,.rcover,.rhead,.sum>div,.rend,.rfoot,table.kv')].map(el=>{const r=el.getBoundingClientRect();let bt=r.bottom;if(/^H[23]$/.test(el.tagName)){let n=el.nextElementSibling;if(n&&/^H3$/.test(n.tagName))n=n.nextElementSibling;if(n){const nb=n.getBoundingClientRect();bt=Math.max(bt,Math.min(nb.bottom,nb.top+260))}}return[r.top-top0,bt-top0]});
   const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});const W=210,H=297,m=8,iw=W-2*m;const PH=Math.floor(RW*(H-2*m)/iw);
   // each page is captured on its own (small canvases work on iPhone, one huge canvas loses the photos)
   for(let y=0,pg=0;y<RH-2;pg++){let cut=Math.min(y+PH,RH);
    if(cut<RH){let best=cut;for(const[t,bt]of boxes)if(t<best&&bt>cut&&t>y+PH*0.3)best=Math.min(best,t);cut=Math.max(y+1,Math.floor(best)-2)}
-   b.textContent=`جاري التجهيز… صفحة ${pg+1}`;
+   if(b)b.textContent=`${label} صفحة ${pg+1}`;
    const c=await html2canvas(rep,{scale:2,backgroundColor:'#ffffff',useCORS:true,y,height:cut-y});
    if(pg)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',m,m,iw,c.height*iw/c.width);y=cut}
-  rep.style.width=ow;rep.style.maxWidth=omw;
-  await downloads.save({filename:`تقرير-الأعمال-${wStart()}-إلى-${wEnd}.pdf`,data:pdf.output('blob')})}
- catch(e){rep.style.width=ow;rep.style.maxWidth=omw;if(e?.code!=='dismissed'&&e?.code!=='declined')toast('تعذّر تنزيل الملف: '+String(e&&e.message||e).slice(0,80))}
+  return pdf.output('blob')}
+ finally{rep.style.width=ow;rep.style.maxWidth=omw}}
+$('#pdf').onclick=async()=>{if(needR())return;const b=$('#pdf');if(!downloads){say('التنزيل غير متاح في هذا العرض، استخدم «نسخ النص».');return}
+ b.disabled=true;b.textContent='جاري التجهيز…';
+ try{const blob=await makePdf(b,'جاري التجهيز…');await downloads.save({filename:pdfName(),data:blob})}
+ catch(e){if(e?.code!=='dismissed'&&e?.code!=='declined')toast('تعذّر تنزيل الملف: '+String(e&&e.message||e).slice(0,80))}
  b.disabled=false;b.textContent='تنزيل PDF'};
+/* WhatsApp: send the report itself as a PDF (letterhead, layout and photos kept) */
+let waFile=null;const waLbl='إرسال بالواتساب';
+async function waShare(f){await navigator.share({files:[f],title:'تقرير الأعمال التشغيلية — مزرعة حمام البستان',text:`تقرير الأعمال التشغيلية — مزرعة حمام البستان\nالفترة من ${fmtD(wStart())} إلى ${fmtD(wEnd)}`})}
+$('#wa').addEventListener('click',async e=>{e.preventDefault();if(needR())return;const a=$('#wa');if(a.dataset.busy)return;
+ if(waFile&&waFile.key===wStart()+wEnd){const f=waFile.f;waFile=null;a.textContent=waLbl;try{await waShare(f)}catch(x){if(x?.name!=='AbortError')toast('تعذّرت المشاركة: '+String(x&&x.message||x).slice(0,80))}return}
+ a.dataset.busy='1';
+ try{const blob=await makePdf(a,'جاري تجهيز الملف…');const f=new File([blob],pdfName(),{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+   try{await waShare(f);a.textContent=waLbl}
+   catch(x){if(x?.name==='NotAllowedError'){waFile={f,key:wStart()+wEnd};a.textContent='الملف جاهز — اضغط هنا للإرسال'}else{a.textContent=waLbl;if(x?.name!=='AbortError')toast('تعذّرت المشاركة: '+String(x&&x.message||x).slice(0,80))}}}
+  else{a.textContent=waLbl;if(downloads)await downloads.save({filename:pdfName(),data:blob});toast('هذا المتصفح لا يدعم إرسال الملفات مباشرة، فنُزّل التقرير PDF. أرفقه في واتساب من «مستند».')}}
+ catch(x){a.textContent=waLbl;toast('تعذّر تجهيز الملف: '+String(x&&x.message||x).slice(0,80))}
+ delete a.dataset.busy});
 
 /* ---------- voice ---------- */
 const mic=$('#mic');let live=false,gotText=false,started=false;
@@ -845,7 +859,7 @@ $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f||!col)return;cons
 $('#out').onclick=async()=>{const x=await window.__fb;x&&x.signOut();location.reload()};
 applyLang();
 const D={email:'',role:'',state:'جاري الاتصال…',err:''};
-function diag(){const el=$('#diag');if(!el)return;el.textContent=`الإصدار: 18-12 ج · الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length}`}
+function diag(){const el=$('#diag');if(!el)return;el.textContent=`الإصدار: 18-12 د · الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length} · الصور: ${Object.keys(photos).length}${D.phErr?' (خطأ الصور: '+D.phErr+')':''}`}
 function renderAll(){diag();renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden){repDirty=false;renderReport(null)}else repDirty=true}
 show();renderAll();
 
