@@ -232,7 +232,7 @@ label.w{grid-column:1/-1}
     <a class="btn" id="wa" href="https://wa.me/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;border-color:#25d366">إرسال بالواتساب</a>
    </div>
    <div id="repMsg" class="banner" style="margin-top:10px" hidden></div>
-   <p class="hint" style="margin:8px 0 0">اختر تاريخ البداية والنهاية، ويتحدّث التقرير تلقائياً مع كل إدخال جديد. يبدأ افتراضياً من أول الأسبوع (السبت) إلى اليوم. يمكنك تعديل الملخص والملاحظات بالضغط عليها قبل التنزيل.</p>
+   <p class="hint" style="margin:8px 0 0">اختر تاريخ البداية «من» والنهاية «إلى» الذي تريده، ويظهر التقرير شاملاً الصور والمرفقات، ويتحدّث التقرير تلقائياً مع كل إدخال جديد. يمكنك تعديل الملخص والملاحظات بالضغط عليها قبل التنزيل.</p>
   </div>
   <div id="rep"></div>
  </section>
@@ -699,10 +699,11 @@ function lbl(){$('#wLbl').textContent=mode==='r'?`${fmtS(wStart())} – ${fmtS(w
 $('#mR').onclick=()=>setMode('r');
 let rTouched=false;
 const rUpd=()=>{let a=$('#rFrom').value,b=$('#rTo').value;if(!a||!b)return;if(a>b)[a,b]=[b,a];rTouched=true;rFrom=a;rTo=b;$('#rFrom').value=a;$('#rTo').value=b;wEnd=b;lbl();renderReport(null)};
-function rDefault(){if(rTouched)return;rTo=today();rFrom=addD(weekEndOf(rTo),-6);$('#rFrom').value=rFrom;$('#rTo').value=rTo;wEnd=rTo}
+function rDefault(){if(!rTouched)wEnd=today()}
+const needR=()=>{if(rFrom&&rTo)return false;repMsg('اختر تاريخ البداية «من» وتاريخ النهاية «إلى» أولاً، ثم يظهر التقرير.');return true};
 mode='r';rDefault();
 $('#rFrom').onchange=rUpd;$('#rTo').onchange=rUpd;
-$('#prt').onclick=()=>{if(!$('#rep').innerHTML)renderReport(null);if(window.__fb){window.print()}else{$('#pdf').click()}};
+$('#prt').onclick=()=>{if(needR())return;if(!$('#rep').innerHTML)renderReport(null);if(window.__fb){window.print()}else{$('#pdf').click()}};
 $('#wPrev').onclick=()=>{userNav=true;repMsg('');wEnd=mode==='m'?mEnd(addD(mStart(wEnd),-1)):addD(wEnd,-7);lbl();renderReport(null)};
 $('#wNext').onclick=()=>{userNav=true;repMsg('');wEnd=mode==='m'?mEnd(addD(wEnd,1)):addD(wEnd,7);lbl();renderReport(null)};
 function weekData(s,e){const w=entries.filter(x=>x.date>=s&&x.date<=e);
@@ -720,7 +721,7 @@ function autoPeriod(){if(userNav||mode!=='w')return;const base=defEnd(),has=(a,b
  if(!entries.length||has(addD(base,-6),base)){if(wEnd!==base)wEnd=base;repMsg('');return}
  const last=entries.map(x=>x.date).filter(x=>x<=today()).sort().pop();if(!last){wEnd=base;return}
  wEnd=weekEndOf(last);repMsg(`لا توجد إدخالات في الأسبوع الحالي، فعُرض آخر أسبوع فيه بيانات (${fmtS(wStart())} – ${fmtS(wEnd)}). استخدم «التالي» للأسبوع الحالي.`)}
-function renderReport(ai){if(mode==='r')rDefault();autoPeriod();lbl();const s=wStart(),e=wEnd;const d=weekData(s,e),p=weekData(...prevRange());
+function renderReport(ai){if(mode==='r'){rDefault();if(needR()){$('#rep').innerHTML='';$('#wLbl').textContent='';return}repMsg('')}autoPeriod();lbl();const s=wStart(),e=wEnd;const d=weekData(s,e),p=weekData(...prevRange());
  const done=d.w.filter(x=>!NUMSEC.includes(x.sec)&&x.status==='done'&&x.sec!=='dev'&&x.sec!=='task'&&x.sec!=='need');
  const open=entries.filter(x=>isOpen(x)&&x.sec!=='task'&&x.sec!=='need'&&x.date<=e);
  const pneeds=entries.filter(x=>x.sec==='need'&&x.date<=e&&(x.status!=='done'||(x.closedAt&&x.closedAt>=s)));
@@ -793,17 +794,23 @@ function waText(){const rep=$('#rep');if(!rep.innerHTML)renderReport(null);
  const max=3800-head.length-foot.length;if(body.length>max)body=body.slice(0,max)+'\n…';
  return head+body+foot}
 const waUpd=()=>{$('#wa').href='https://wa.me/?text='+encodeURIComponent(waText())};
+$('#wa').addEventListener('click',e=>{if(needR())e.preventDefault()});
 ['pointerdown','focus','mouseenter','touchstart'].forEach(ev=>$('#wa').addEventListener(ev,waUpd,{passive:true}));
-$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#rep').innerText);$('#copy').textContent='تم النسخ';setTimeout(()=>$('#copy').textContent='نسخ النص',1500)}catch(e){say('تعذّر النسخ، حدد النص وانسخه يدوياً.')}};
-$('#pdf').onclick=async()=>{const b=$('#pdf');if(!downloads){say('التنزيل غير متاح في هذا العرض، استخدم «نسخ النص».');return}
+$('#copy').onclick=async()=>{if(needR())return;try{await navigator.clipboard.writeText($('#rep').innerText);$('#copy').textContent='تم النسخ';setTimeout(()=>$('#copy').textContent='نسخ النص',1500)}catch(e){say('تعذّر النسخ، حدد النص وانسخه يدوياً.')}};
+$('#pdf').onclick=async()=>{if(needR())return;const b=$('#pdf');if(!downloads){say('التنزيل غير متاح في هذا العرض، استخدم «نسخ النص».');return}
  b.disabled=true;b.textContent='جاري التجهيز…';
- try{const c=await html2canvas($('#rep'),{scale:2,backgroundColor:'#ffffff',useCORS:true});
+ const rep=$('#rep'),ow=rep.style.width,omw=rep.style.maxWidth;rep.style.width='794px';rep.style.maxWidth='none';
+ try{await Promise.all([...rep.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+  const top0=rep.getBoundingClientRect().top;const boxes=[...rep.querySelectorAll('h2,h3,p,li,tr,.rph,.kband,.rcover,.rhead,.sum>div,.rend,.rfoot,table.kv')].map(el=>{const r=el.getBoundingClientRect();let b=r.bottom;if(/^H[23]$/.test(el.tagName)){let n=el.nextElementSibling;if(n&&/^H3$/.test(n.tagName))n=n.nextElementSibling;if(n){const nb=n.getBoundingClientRect();b=Math.max(b,Math.min(nb.bottom,nb.top+260))}}return[r.top-top0,b-top0]});
+  const c=await html2canvas(rep,{scale:2,backgroundColor:'#ffffff',useCORS:true});const k=c.width/rep.scrollWidth;rep.style.width=ow;rep.style.maxWidth=omw;
   const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});const W=210,H=297,m=8,iw=W-2*m;const ph=Math.floor(c.width*(H-2*m)/iw);
-  for(let y=0,pg=0;y<c.height;y+=ph,pg++){const sl=document.createElement('canvas');sl.width=c.width;sl.height=Math.min(ph,c.height-y);
-   sl.getContext('2d').drawImage(c,0,y,c.width,sl.height,0,0,c.width,sl.height);if(pg)pdf.addPage();
-   pdf.addImage(sl.toDataURL('image/jpeg',.92),'JPEG',m,m,iw,sl.height*iw/c.width)}
+  for(let y=0,pg=0;y<c.height-4;pg++){let cut=Math.min(y+ph,c.height);
+   if(cut<c.height){const cy=cut/k;let best=cy;for(const[t,b]of boxes)if(t<best&&b>cy&&t*k>y+ph*0.3)best=Math.min(best,t);cut=Math.max(y+1,Math.floor(best*k)-4)}
+   const sl=document.createElement('canvas');sl.width=c.width;sl.height=cut-y;const g=sl.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,sl.width,sl.height);
+   g.drawImage(c,0,y,c.width,sl.height,0,0,c.width,sl.height);if(pg)pdf.addPage();
+   pdf.addImage(sl.toDataURL('image/jpeg',.92),'JPEG',m,m,iw,sl.height*iw/c.width);y=cut}
   await downloads.save({filename:`تقرير-الأعمال-${wStart()}-إلى-${wEnd}.pdf`,data:pdf.output('blob')})}
- catch(e){if(e?.code!=='dismissed'&&e?.code!=='declined')say('تعذّر تنزيل الملف.')}
+ catch(e){rep.style.width=ow;rep.style.maxWidth=omw;if(e?.code!=='dismissed'&&e?.code!=='declined')say('تعذّر تنزيل الملف.')}
  b.disabled=false;b.textContent='تنزيل PDF'};
 
 /* ---------- voice ---------- */
@@ -835,7 +842,7 @@ $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f||!col)return;cons
 $('#out').onclick=async()=>{const x=await window.__fb;x&&x.signOut();location.reload()};
 applyLang();
 const D={email:'',role:'',state:'جاري الاتصال…',err:''};
-function diag(){const el=$('#diag');if(!el)return;el.textContent=`الإصدار: 18-12 · الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length}`}
+function diag(){const el=$('#diag');if(!el)return;el.textContent=`الإصدار: 18-12 ب · الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length}`}
 function renderAll(){diag();renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden){repDirty=false;renderReport(null)}else repDirty=true}
 show();renderAll();
 
