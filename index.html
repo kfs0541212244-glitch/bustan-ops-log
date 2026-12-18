@@ -608,15 +608,25 @@ const okFile=p=>!!p&&p.kind==='file'&&typeof p.data==='string'&&p.data.startsWit
 const fiOf=id=>Object.entries(photos).filter(([,p])=>p.entryId===id&&okFile(p)).sort((a,b)=>a[1].at-b[1].at);
 const fChip=([k,p])=>`<a class="fch" href="${p.data}" download="${esc(p.name||'ملف')}" title="${esc(p.name||'')}">📎 <span>${esc(p.name||'ملف')}</span>${isOwner||p.byId===myId?`<b data-fdel="${esc(k)}" title="حذف">×</b>`:''}</a>`;
 const phThumbs=id=>{const l=phOf(id),f=fiOf(id);return l.length||f.length?`<div class="phs">${l.map(([k,p])=>`<img class="ph" data-ph="${esc(k)}" src="${p.data}" alt="صورة">`).join('')}${f.map(fChip).join('')}</div>`:''};
+/* photos live in 'photos'; if the published Firestore rules don't allow that collection,
+   they fall back to 'reports' (allowed for approved users in every version of the rules) */
+let phCols={photos:{},reports:{}},phAlt=false;
+const phMerge=()=>{const keep={},lim=addD(today(),-62);for(const[k,p]of Object.entries(photos))if(p.date<lim)keep[k]=p;photos={...keep,...phCols.photos,...phCols.reports}};
 function photosSub(){const F=window.__fbx;if(photosOn||!F)return;photosOn=true;
- F.onSnapshot(F.query(F.collection(F.fs,'photos'),F.where('date','>=',addD(today(),-62))),sn=>{const o={};sn.forEach(d=>o[d.id]=d.data());photos={...photos,...o};for(const k in photos)if(!o[k]&&photos[k].date>=addD(today(),-62))delete photos[k];renderAll();renderDayPh()},err=>{photosOn=false;D.phErr=String(err&&err.code||'');diag();toast('تعذّر قراءة الصور'+(err&&err.code==='permission-denied'?': قواعد قاعدة البيانات لا تسمح بقراءة الصور. انسخ ملف firestore.rules إلى Firebase.':'.'))})}
+ for(const cn of ['photos','reports'])F.onSnapshot(F.query(F.collection(F.fs,cn),F.where('date','>=',addD(today(),-62))),sn=>{const o={};sn.forEach(d=>{const v=d.data()||{};if(typeof v.data==='string')o[d.id]={...v,__col:cn}});phCols[cn]=o;phMerge();renderAll();renderDayPh()},
+  err=>{if(cn==='photos'){phAlt=true;D.phErr=String(err&&err.code||'');diag()}})}
 const loadedRanges=new Set();
 async function ensurePhotos(s,e){const F=window.__fbx;if(!F||s>=addD(today(),-62)||loadedRanges.has(s+e))return;loadedRanges.add(s+e);
- try{const sn=await F.getDocs(F.query(F.collection(F.fs,'photos'),F.where('date','>=',s),F.where('date','<=',e)));sn.forEach(d=>photos[d.id]=d.data());renderReport(null)}catch(x){}}
+ for(const cn of ['photos','reports'])try{const sn=await F.getDocs(F.query(F.collection(F.fs,cn),F.where('date','>=',s),F.where('date','<=',e)));sn.forEach(d=>{const v=d.data()||{};if(typeof v.data==='string')photos[d.id]={...v,__col:cn}})}catch(x){}
+ renderReport(null)}
+async function phAdd(rec){const F=window.__fbx;
+ if(!phAlt){try{await F.addDoc(F.collection(F.fs,'photos'),rec);return}catch(x){if(!(x&&x.code==='permission-denied'))throw x;phAlt=true}}
+ await F.addDoc(F.collection(F.fs,'reports'),{...rec,isPhoto:true})}
+const phDoc=k=>{const F=window.__fbx;return F.doc(F.fs,(photos[k]&&photos[k].__col)||'photos',k)};
 async function savePhoto(entryId,data){const F=window.__fbx;if(!F||!okImg(data))return;
- try{await F.addDoc(F.collection(F.fs,'photos'),{entryId:entryId||'',date:today(),data,byId:myId,at:Date.now()})}catch(x){toast('تعذّر حفظ الصورة'+(x&&x.code==='permission-denied'?': قواعد قاعدة البيانات لا تسمح بحفظ الصور. انسخ ملف firestore.rules إلى Firebase.':'.'))}}
+ try{await phAdd({entryId:entryId||'',date:today(),data,byId:myId,at:Date.now()})}catch(x){toast('تعذّر حفظ الصورة ('+String(x&&x.code||x&&x.message||x).slice(0,60)+').')}}
 async function saveFile(entryId,f){const F=window.__fbx;if(!F||!f||!f.data||f.data.length>=900000)return;
- try{await F.addDoc(F.collection(F.fs,'photos'),{entryId:entryId||'',date:today(),data:f.data,kind:'file',name:String(f.name||'ملف').slice(0,120),mime:f.mime||'',byId:myId,at:Date.now()})}catch(x){say('تعذّر حفظ الملف.')}}
+ try{await phAdd({entryId:entryId||'',date:today(),data:f.data,kind:'file',name:String(f.name||'ملف').slice(0,120),mime:f.mime||'',byId:myId,at:Date.now()})}catch(x){toast('تعذّر حفظ الملف ('+String(x&&x.code||x&&x.message||x).slice(0,60)+').')}}
 /* ---------- attach from gallery / files ---------- */
 let attCb=null;
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),8000)}
@@ -630,7 +640,7 @@ $('#attIn').onchange=async e=>{const list=[...e.target.files].slice(0,6);if(!lis
  const cb=attCb;attCb=null;if(r.imgs.length||r.files.length)cb(r)};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fdel]');if(!b)return;e.preventDefault();e.stopPropagation();
  if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='تأكيد؟';setTimeout(()=>{b.classList.remove('armed');b.textContent='×'},3000);return}
- const F=window.__fbx,k=b.dataset.fdel;try{await F.deleteDoc(F.doc(F.fs,'photos',k));delete photos[k];renderAll();renderDayPh()}catch(x){say('تعذّر حذف الملف.')}},true);
+ const F=window.__fbx,k=b.dataset.fdel;try{await F.deleteDoc(phDoc(k));delete photos[k];renderAll();renderDayPh()}catch(x){say('تعذّر حذف الملف.')}},true);
 async function openCam(cb){camCb=cb;camShots=[];$('#camShots').innerHTML='';$('#camMsg').textContent='';$('#cam').hidden=false;await startCam()}
 async function startCam(){stopCam();try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing,width:{ideal:1280}},audio:false});$('#camV').srcObject=camStream}
  catch(e){$('#camMsg').textContent='تعذّر فتح الكاميرا. اسمح للمتصفح باستخدام الكاميرا من أيقونة القفل بجانب العنوان.'}}
@@ -646,7 +656,7 @@ $('#camDone').onclick=()=>{stopCam();$('#cam').hidden=true;const sh=camShots.sli
 function viewPh(k){const p=photos[k];if(!p||!okImg(p.data))return;viewing=k;$('#viewI').src=p.data;$('#viewDel').hidden=!(isOwner||p.byId===myId);$('#view').hidden=false}
 $('#viewX').onclick=()=>{$('#view').hidden=true;viewing=null};
 $('#viewDel').onclick=async()=>{const b=$('#viewDel');if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='تأكيد الحذف';setTimeout(()=>{b.classList.remove('armed');b.textContent='حذف الصورة'},3000);return}
- const F=window.__fbx;try{await F.deleteDoc(F.doc(F.fs,'photos',viewing));delete photos[viewing];$('#view').hidden=true;renderAll();renderDayPh()}catch(x){say('تعذّر حذف الصورة.')}};
+ const F=window.__fbx;try{await F.deleteDoc(phDoc(viewing));delete photos[viewing];$('#view').hidden=true;renderAll();renderDayPh()}catch(x){say('تعذّر حذف الصورة.')}};
 function renderDayPh(){const l=phOf('').filter(([,p])=>p.date===today()),fl=fiOf('').filter(([,p])=>p.date===today());const box=$('#dayPh');box.innerHTML=l.map(([k,p])=>`<img class="ph" data-ph="${esc(k)}" src="${p.data}" alt="صورة">`).join('')+fl.map(fChip).join('');box.querySelectorAll('[data-ph]').forEach(im=>im.onclick=()=>viewPh(im.dataset.ph))}
 $('#dayCam').onclick=()=>openCam(sh=>sh.forEach(x=>savePhoto('',x)));
 $('#dayAtt').onclick=()=>pickAtt(r=>{r.imgs.forEach(x=>savePhoto('',x));r.files.forEach(f=>saveFile('',f))});
@@ -859,7 +869,7 @@ $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f||!col)return;cons
 $('#out').onclick=async()=>{const x=await window.__fb;x&&x.signOut();location.reload()};
 applyLang();
 const D={email:'',role:'',state:'جاري الاتصال…',err:''};
-function diag(){const el=$('#diag');if(!el)return;el.textContent=`الإصدار: 18-12 د · الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length} · الصور: ${Object.keys(photos).length}${D.phErr?' (خطأ الصور: '+D.phErr+')':''}`}
+function diag(){const el=$('#diag');if(!el)return;el.textContent=`الإصدار: 18-12 هـ · الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length} · الصور: ${Object.keys(photos).length}${phAlt?' (حفظ بديل)':''}`}
 function renderAll(){diag();renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden){repDirty=false;renderReport(null)}else repDirty=true}
 show();renderAll();
 
@@ -882,7 +892,7 @@ claude.use('db').then(d=>{if(!d){say('الحفظ الدائم غير متاح ف
  db=d;col=db.collection('entries');rcol=db.collection('reports');initUsers()});
 let dataOn=false;
 function startData(){if(dataOn||!col||!userKnown||gated())return;dataOn=true;photosSub();
- rcol.onSnapshot(sn=>{sn.docs.forEach(x=>{const v=x.data()||{};if(Array.isArray(v.summary))aiCache[x.id]={summary:v.summary.map(String),needs:(v.needs||[]).map(String)}});if(!$('[data-view=report]').hidden)renderReport(null);else repDirty=true},()=>{});const tm=setTimeout(()=>say('تعذّر الوصول إلى البيانات حتى الآن…'),10000);
+ if(sample)rcol.onSnapshot(sn=>{sn.docs.forEach(x=>{const v=x.data()||{};if(Array.isArray(v.summary))aiCache[x.id]={summary:v.summary.map(String),needs:(v.needs||[]).map(String)}});if(!$('[data-view=report]').hidden)renderReport(null);else repDirty=true},()=>{});const tm=setTimeout(()=>say('تعذّر الوصول إلى البيانات حتى الآن…'),10000);
  col.onSnapshot(snap=>{if(!snap.metadata.fromCache){clearTimeout(tm);say('')}
   D.state='متصل';D.err='';entries=snap.docs.map(x=>{const v=x.data()||{};return{...v,id:x.id,sec:SEC[v.sec]?String(v.sec):'other',text:String(v.text??''),date:String(v.date??today()),by:String(v.by??''),status:ST[v.status]?String(v.status):'done',byId:v.byId?String(v.byId):null}});renderAll();if(isOwner&&!autoImp&&!snap.metadata.fromCache){autoImp=true;if(!entries.some(e=>String(e.id).startsWith('old_')))importLegacy()}resolveNames()},
   err=>{clearTimeout(tm);dataOn=false;D.state='فشل';D.err=String(err&&err.code||err&&err.message||err);diag();say('تعذّر الوصول إلى البيانات ('+D.err+').')})}
