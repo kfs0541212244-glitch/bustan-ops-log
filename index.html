@@ -179,7 +179,7 @@ label.w{grid-column:1/-1}
   <button id="alerts" type="button" hidden style="width:100%;text-align:start;margin-bottom:14px;border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:12px 14px;font-weight:600;cursor:pointer"></button>
   <div class="card voice">
    <h2>سجّل أعمال اليوم بصوتك</h2>
-   <div class="row" id="langs" style="margin-bottom:12px"></div>
+   <div class="row" id="langs" style="margin-bottom:6px"></div><p class="hint" id="langHint" hidden style="margin:0 0 10px"></p>
    <div class="vrow">
     <button class="mic" id="mic" aria-label="ابدأ التسجيل الصوتي" title="اضغط وتكلم"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg></button>
     <div style="flex:1;width:100%;display:flex;flex-direction:column;gap:8px">
@@ -426,6 +426,7 @@ function blank(text){return{sec:'other',status:'done',text,place:'',note:'',coun
 
 /* ---------- languages: mic + review in the worker's language, saved in Arabic ---------- */
 const LANGS=[{c:'ar',n:'العربية',sr:'ar-SA',dir:'rtl'},{c:'hi',n:'हिन्दी',sr:'hi-IN',dir:'ltr'},{c:'en',n:'English',sr:'en-IN',dir:'ltr'},{c:'ne',n:'नेपाली',sr:'ne-NP',dir:'ltr'},{c:'ur',n:'اردو',sr:'ur-PK',dir:'rtl'},{c:'bn',n:'বাংলা',sr:'bn-BD',dir:'ltr'}];
+const KBHINT={en:'If the mic does not understand your language: tap the text box, switch the keyboard to your language (🌐), tap the keyboard mic and speak, then press «Organize».',hi:'अगर माइक आपकी भाषा नहीं समझता: लिखने वाले बॉक्स पर टैप करें, कीबोर्ड को अपनी भाषा में बदलें (🌐), कीबोर्ड का माइक दबाकर बोलें, फिर «व्यवस्थित करें» दबाएँ।',ne:'माइकले तपाईंको भाषा बुझेन भने: लेख्ने बाकसमा थिच्नुहोस्, किबोर्डलाई आफ्नो भाषामा बदल्नुहोस् (🌐), किबोर्डको माइक थिचेर बोल्नुहोस्, अनि «मिलाउनुहोस्» थिच्नुहोस्।',ur:'اگر مائیک آپ کی زبان نہ سمجھے: لکھنے کے خانے پر ٹیپ کریں، کی بورڈ اپنی زبان میں بدلیں (🌐)، کی بورڈ کا مائیک دبا کر بولیں، پھر «ترتیب دیں» دبائیں۔',bn:'মাইক আপনার ভাষা না বুঝলে: লেখার ঘরে চাপুন, কীবোর্ড নিজের ভাষায় বদলান (🌐), কীবোর্ডের মাইক চেপে বলুন, তারপর «সাজান» চাপুন।'};
 const LNAME={ar:'العربية',hi:'الهندية',en:'الإنجليزية',ne:'النيبالية',ur:'الأردية',bn:'البنغالية'};
 const K=['s_maint','s_clean','s_proj','s_recs','s_done','s_dev','s_prod','s_hatch','s_dead','s_task','s_need','s_other','st_done','st_prog','st_late','st_plan','f_sec','f_status','f_date','f_due','f_place','f_text','f_note','c_market','c_eggsIn','c_hatched','c_deadChick','c_deadMother','c_badEgg','analyze','review','save1','saveSec','saveAll','cancel','del','cam','orig','arText','translating','listen','tfail','title','ph','n1','nN'];
 const DICT={
@@ -450,6 +451,7 @@ function applyLang(){const L=LANGS.find(l=>l.c===micLang)||LANGS[0];window.__mic
  $('#langs').innerHTML=LANGS.map(l=>`<button type="button" class="qb${l.c===micLang?' on':''}" data-lang="${l.c}" style="--c:${l.c===micLang?'var(--acc)':'var(--line)'}">${l.n}</button>`).join('');
  $('#langs').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{micLang=b.dataset.lang;try{localStorage.setItem('micLang',micLang)}catch(e){}applyLang()});
  const v=document.querySelector('.voice');v.querySelector('h2').textContent=T('title');$('#txt').placeholder=T('ph');$('#txt').dir=L.dir;$('#analyze').textContent=T('analyze');
+ const h=$('#langHint');h.textContent=KBHINT[micLang]||'';h.hidden=!KBHINT[micLang];h.dir=L.dir;
  renderDrafts()}
 
 /* ---------- keyword classifier (Arabic, Saudi dialect) ---------- */
@@ -869,7 +871,7 @@ $('#imp').onchange=async ev=>{const f=ev.target.files[0];if(!f||!col)return;cons
 $('#out').onclick=async()=>{const x=await window.__fb;x&&x.signOut();location.reload()};
 applyLang();
 const D={email:'',role:'',state:'جاري الاتصال…',err:''};
-function diag(){const el=$('#diag');if(!el)return;el.textContent=`الإصدار: 18-12 هـ · الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length} · الصور: ${Object.keys(photos).length}${phAlt?' (حفظ بديل)':''}`}
+function diag(){const el=$('#diag');if(!el)return;el.textContent=`الإصدار: 19-12 · الحساب: ${D.email||'—'} · ${D.role||'—'} · البيانات: ${D.state}${D.err?' · خطأ: '+D.err:''} · الإدخالات: ${entries.length} · الصور: ${Object.keys(photos).length}${phAlt?' (حفظ بديل)':''}`}
 function renderAll(){diag();renderToday();renderLog();renderUsers();if(!$('[data-view=report]').hidden){repDirty=false;renderReport(null)}else repDirty=true}
 show();renderAll();
 
@@ -880,7 +882,7 @@ claude.use('dictation').then(d=>{$('#vStat').textContent=d?'الإدخال ال�
  d.onState(({state,reason})=>{live=state==='listening';
   if(live){gotText=false;$('#partial').textContent=T('listen')}
   else if(state==='idle'&&started&&!gotText&&!$('#partial').textContent.startsWith('أُغلقت'))$('#partial').textContent=reason==='hidden'?'توقف التسجيل لأن الصفحة لم تعد ظاهرة. اضغط الدائرة مرة أخرى.':
-   (reason==='no-speech'?'لم يُلتقط كلام. اضغط الدائرة وتكلم بوضوح.':reason==='network'?'التعرف على الصوت يحتاج اتصالاً بالإنترنت.':'توقف الميكروفون دون أن يلتقط كلاماً. تأكد أن جهازك يسمح للمتصفح باستخدام الميكروفون')+': في ويندوز من الإعدادات ← الخصوصية والأمان ← الميكروفون، وفي الماك من إعدادات النظام ← الخصوصية والأمان ← الميكروفون. أو استخدم إملاء الجهاز (ويندوز: Win + H، الماك: Fn مرتين). (رمز للمتابعة: '+(reason||state||'بدون')+')';
+   (KBHINT[micLang]&&reason!=='hidden')?KBHINT[micLang]:(reason==='no-speech'?'لم يُلتقط كلام. اضغط الدائرة وتكلم بوضوح.':reason==='network'?'التعرف على الصوت يحتاج اتصالاً بالإنترنت.':'توقف الميكروفون دون أن يلتقط كلاماً. تأكد أن جهازك يسمح للمتصفح باستخدام الميكروفون')+': في ويندوز من الإعدادات ← الخصوصية والأمان ← الميكروفون، وفي الماك من إعدادات النظام ← الخصوصية والأمان ← الميكروفون. أو استخدم إملاء الجهاز (ويندوز: Win + H، الماك: Fn مرتين). (رمز للمتابعة: '+(reason||state||'بدون')+')';
   else if($('#partial').textContent.startsWith(T('listen').slice(0,5)))$('#partial').textContent='';mic.classList.toggle('live',live);mic.setAttribute('aria-label',live?'إيقاف التسجيل':'ابدأ التسجيل الصوتي')})});
 claude.use('user').then(async u=>{U=u;if(!u){$('#whoName').textContent='غير معروف';userKnown=true;isOwner=false;return}
  const m=await u.me();myId=m.id;myName=m.name;isOwner=!!m.isOwner;D.role=isOwner?'مسؤول':'مستخدم';try{D.email=(await window.__fb).email||''}catch(e){}diag();userKnown=true;initUsers();show();startData();
